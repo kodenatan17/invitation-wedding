@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-script: var(--font-great-vibes), cursive;
+}
+
+/* Mode Siang (Default light — pastel peach, blush, ivory, champagne gold) */
+:root,
+:root[data-theme="siang"] {
+  --bg-canvas: #faf2e9;
+  --surface-solid: #fff9f3;
+  --surface-glass: rgba(255, 250, 244, 0.8);
+  --surface-halo: rgba(255, 251, 246, 0.62);
+  --surface-chip: rgba(255, 246, 238, 0.82);
+  --surface-gallery-frame: linear-gradient(180deg, rgba(255, 249, 243, 0.95) 0%, rgba(246, 231, 218, 0.9) 100%);
+  --border-ornament: rgba(182, 130, 96, 0.34);
+  --text-primary: #3b2319;
+  --text-secondary: #5f3f31;
+  --text-muted: #846050;
+  --accent: #a86446;
+  --accent-hover: #8f5035;
+  --accent-soft: rgba(188, 126, 94, 0.16);
+  --accent-contrast: #fffaf5;
+}
+
+/* Mode Malam (Dark — midnight navy, deep maroon, antique gold, warm ivory) */
+:root[data-theme="malam"] {
+  --bg-canvas: #0c1124;
+  --surface-solid: #15182d;
+  --surface-glass: rgba(18, 20, 38, 0.78);
+  --surface-halo: rgba(14, 18, 36, 0.56);
+  --surface-chip: rgba(34, 24, 38, 0.72);
+  --surface-gallery-frame: linear-gradient(180deg, rgba(38, 22, 34, 0.92) 0%, rgba(16, 20, 38, 0.94) 100%);
+  --border-ornament: rgba(224, 178, 92, 0.36);
+  --text-primary: #fbf0dd;
+  --text-secondary: #e5d1b0;
+  --text-muted: #c2a985;
+  --accent: #dfb157;
+  --accent-hover: #ecc26d;
+  --accent-soft: rgba(223, 177, 87, 0.18);
+  --accent-contrast: #1b1115;
+}
+
+/* Respect device preference before JS runs (first paint fallback) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="siang"]) {
+    --bg-canvas: #0c1124;
+    --surface-solid: #15182d;
+    --surface-glass: rgba(18, 20, 38, 0.78);
+    --surface-halo: rgba(14, 18, 36, 0.56);
+    --surface-chip: rgba(34, 24, 38, 0.72);
+    --surface-gallery-frame: linear-gradient(180deg, rgba(38, 22, 34, 0.92) 0%, rgba(16, 20, 38, 0.94) 100%);
+    --border-ornament: rgba(224, 178, 92, 0.36);
+    --text-primary: #fbf0dd;
+    --text-secondary: #e5d1b0;
+    --text-muted: #c2a985;
+    --accent: #dfb157;
+    --accent-hover: #ecc26d;
+    --accent-soft: rgba(223, 177, 87, 0.18);
+    --accent-contrast: #1b1115;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.wedding-glass {
+  background: var(--surface-glass);
+  border: 1px solid var(--border-ornament);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+}
+
+.wedding-halo-soft {
+  background: radial-gradient(ellipse at center, var(--surface-halo) 25%, transparent 80%);
+}
+
+.wedding-btn-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border: 1px solid transparent;
+}
+
+.wedding-btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.wedding-btn-secondary {
+  background: var(--surface-chip);
+  color: var(--text-primary);
+  border: 1px solid var(--border-ornament);
+}
+
+.wedding-input {
+  background: var(--surface-chip);
+  color: var(--text-primary);
+  border: 1px solid var(--border-ornament);
+}
+
+.wedding-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Organic GPU-only animations (independent translate / rotate + filter) */
+@keyframes butterfly-flutter {
+  0%,
+  100% {
+    translate: 0 0;
+    filter: drop-shadow(0 4px 6px rgba(105, 65, 50, 0.18));
+  }
+  25% {
+    translate: 0 -8px;
+  }
+  50% {
+    translate: 0 -3px;
+    filter: drop-shadow(0 8px 10px rgba(105, 65, 50, 0.14));
+  }
+  75% {
+    translate: 0 -10px;
+  }
+}
+
+@keyframes firefly-glow {
+  0%,
+  100% {
+    translate: 0 0;
+    filter: drop-shadow(0 0 6px rgba(255, 206, 98, 0.55));
+  }
+  50% {
+    translate: 0 -11px;
+    filter: drop-shadow(0 0 16px rgba(255, 214, 110, 0.95));
+  }
+}
+
+@keyframes floral-sway {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: 1.8deg;
+  }
+}
+
+@keyframes mote-drift {
+  0% {
+    transform: translate3d(0, 12px, 0) scale(0.75);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(10px, -42px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.animate-butterfly {
+  animation: butterfly-flutter 4.8s ease-in-out infinite;
+}
+
+.animate-firefly {
+  animation: firefly-glow 3.8s ease-in-out infinite;
+}
+
+.animate-floral-sway {
+  transform-origin: top center;
+  animation: floral-sway 6.4s ease-in-out infinite;
+}
+
+.animate-mote {
+  animation: mote-drift 5.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-butterfly,
+  .animate-firefly,
+  .animate-floral-sway,
+  .animate-mote {
+    animation: none !important;
+  }
+}
