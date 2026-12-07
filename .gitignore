@@ -1,0 +1,28 @@
+.claude
+.agents
+.claude-backup-cms.tar.gz
+
+# dependencies
+node_modules
+.pnpm-store
+
+# next.js
+.next
+out
+build
+dist
+
+# vercel
+.vercel
+
+# env
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# logs & os
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+*.tsbuildinfo

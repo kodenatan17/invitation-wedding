@@ -1,0 +1,17 @@
+{
+  "name": "ferry-nurul-wedding",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.10.0",
+  "scripts": {
+    "dev": "pnpm --filter @repo/wedding dev",
+    "dev:wedding": "pnpm --filter @repo/wedding dev",
+    "dev:cms": "pnpm --filter @repo/cms dev",
+    "build": "pnpm --filter @repo/wedding build",
+    "build:all": "pnpm -r build",
+    "lint": "pnpm --filter @repo/wedding lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @repo/wedding test",
+    "assets:2d": "python3 scripts/process-2d-assets.py && node scripts/clean-sprites.mjs"
+  }
+}
