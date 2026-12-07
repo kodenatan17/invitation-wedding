@@ -2,7 +2,7 @@ export default function CmsHomePage() {
   return (
     <main style={{ maxWidth: 640, margin: '4rem auto' }}>
       <p style={{ fontSize: 12, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#8c6244' }}>
-        cms-ferry-nurul-wedding.vercel.app
+        ferry-nurul-wedding.vercel.app/cms
       </p>
       <h1 style={{ fontSize: 32, margin: '0.5rem 0 1rem' }}>Wedding CMS — Ready to Build</h1>
       <p style={{ lineHeight: 1.6, color: '#5c4134' }}>
