@@ -16,8 +16,10 @@ export interface Experience2DProps {
   guestName: string;
   /** True when shown inside a centred phone-width frame on desktop */
   framed?: boolean;
-  /** Optional callback to switch back to 3D on desktop WebGL2 devices */
+  /** Optional callback to switch to the 3D experience (WebGL2 devices, desktop or mobile) */
   onSwitchTo3D?: () => void;
+  /** Label for the switch-to-3D button (defaults to a generic "Mode 3D") */
+  switchTo3DLabel?: string;
 }
 
 export default function Experience2D({
@@ -25,6 +27,7 @@ export default function Experience2D({
   guestName,
   framed = false,
   onSwitchTo3D,
+  switchTo3DLabel = 'Buka Mode 3D',
 }: Experience2DProps) {
   const { theme, source, toggleTheme } = useWeddingTheme();
   const reducedMotion = useReducedMotion() ?? false;
@@ -187,6 +190,19 @@ export default function Experience2D({
         </button>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
+          {!framed && onSwitchTo3D ? (
+            <button
+              type="button"
+              onClick={onSwitchTo3D}
+              aria-label={switchTo3DLabel}
+              title={switchTo3DLabel}
+              className="wedding-glass inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[10.5px] font-semibold shadow-md transition-transform active:scale-95"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              <Box className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+              <span>3D</span>
+            </button>
+          ) : null}
           {isOpened && !reducedMotion ? (
             <button
               type="button"
@@ -279,7 +295,7 @@ export default function Experience2D({
             style={{ color: 'var(--text-primary)' }}
           >
             <Box className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-            Buka Mode 3D Desktop
+            {switchTo3DLabel}
           </button>
         ) : (
           <span className="text-[11px] opacity-75">Fallback tanpa WebGL2</span>

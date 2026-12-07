@@ -14,7 +14,7 @@ const Experience3D = dynamic(() => import('@/features/invitation-3d/Experience3D
   loading: () => null,
 });
 
-type GateDecision = 'pending' | '2d-mobile' | '2d-framed' | '3d-desktop';
+type GateDecision = 'pending' | '2d-mobile' | '2d-framed' | '3d';
 
 function detectWebGL2(): boolean {
   if (typeof document === 'undefined') return false;
@@ -33,15 +33,17 @@ interface DeviceGateProps {
 }
 
 /**
- * Splits mobile (<768px -> 2D only, never downloads Three.js) from
- * desktop/tablet (>=768px with WebGL2 -> 3D, or 2D framed fallback without WebGL2).
+ * Splits mobile (<768px -> 2D by default) from desktop/tablet (>=768px with WebGL2 -> 3D,
+ * or 2D framed fallback without WebGL2).
  *
- * Also supports `?mode=2d` / `?mode=3d` query overrides and an explicit desktop
- * preview switch, while never swapping automatically mid-visit on resize/rotation.
+ * Mobile guests with WebGL2 may opt in to 3D (button in the 2D HUD or `?mode=3d`); Three.js is
+ * only downloaded after that choice, so the default mobile visit stays light.
+ * `?mode=2d` / `?mode=3d` override the default; never swaps automatically on resize/rotation.
  */
 export function DeviceGate({ content, guestName }: DeviceGateProps) {
   const [decision, setDecision] = useState<GateDecision>('pending');
   const [hasWebGL2, setHasWebGL2] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const decidedRef = useRef(false);
 
   useEffect(() => {
@@ -50,11 +52,17 @@ export function DeviceGate({ content, guestName }: DeviceGateProps) {
 
     const params = new URLSearchParams(window.location.search);
     const forced = params.get('mode');
-    const isMobile = window.matchMedia('(max-width: 767px)').matches;
-    const webgl2 = !isMobile && detectWebGL2();
+    const mobile = window.matchMedia('(max-width: 767px)').matches;
+    const webgl2 = detectWebGL2();
     setHasWebGL2(webgl2);
+    setIsMobile(mobile);
 
-    if (isMobile) {
+    if (forced === '3d' && webgl2) {
+      setDecision('3d');
+      return;
+    }
+
+    if (mobile) {
       setDecision('2d-mobile');
       return;
     }
@@ -64,12 +72,7 @@ export function DeviceGate({ content, guestName }: DeviceGateProps) {
       return;
     }
 
-    if (forced === '3d' && webgl2) {
-      setDecision('3d-desktop');
-      return;
-    }
-
-    setDecision(webgl2 ? '3d-desktop' : '2d-framed');
+    setDecision(webgl2 ? '3d' : '2d-framed');
   }, []);
 
   if (decision === 'pending') {
@@ -105,7 +108,14 @@ export function DeviceGate({ content, guestName }: DeviceGateProps) {
   }
 
   if (decision === '2d-mobile') {
-    return <Experience2D content={content} guestName={guestName} />;
+    return (
+      <Experience2D
+        content={content}
+        guestName={guestName}
+        onSwitchTo3D={hasWebGL2 ? () => setDecision('3d') : undefined}
+        switchTo3DLabel="Lihat versi 3D"
+      />
+    );
   }
 
   if (decision === '2d-framed') {
@@ -114,7 +124,8 @@ export function DeviceGate({ content, guestName }: DeviceGateProps) {
         content={content}
         guestName={guestName}
         framed
-        onSwitchTo3D={hasWebGL2 ? () => setDecision('3d-desktop') : undefined}
+        onSwitchTo3D={hasWebGL2 ? () => setDecision('3d') : undefined}
+        switchTo3DLabel="Buka Mode 3D"
       />
     );
   }
@@ -123,7 +134,7 @@ export function DeviceGate({ content, guestName }: DeviceGateProps) {
     <Experience3D
       content={content}
       guestName={guestName}
-      onSwitchTo2D={() => setDecision('2d-framed')}
+      onSwitchTo2D={() => setDecision(isMobile ? '2d-mobile' : '2d-framed')}
     />
   );
 }
