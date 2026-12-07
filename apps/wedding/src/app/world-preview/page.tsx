@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { parseGuestName } from '@repo/utils';
+import { getWeddingContent } from '@/lib/wedding-store';
 import { WorldPreviewClient } from '@/features/world-3d/WorldPreviewClient';
 
 export const metadata: Metadata = {
@@ -25,12 +26,14 @@ export default async function WorldPreviewPage({ searchParams }: WorldPreviewPag
   const guestName = parseGuestName(params.to);
   const guestCode = firstParam(params.g);
   const maxParam = firstParam(params.max);
+  const content = await getWeddingContent();
 
   return (
     <WorldPreviewClient
       guestName={guestName}
       guestCode={guestCode}
       maxParam={maxParam}
+      content={content}
     />
   );
 }

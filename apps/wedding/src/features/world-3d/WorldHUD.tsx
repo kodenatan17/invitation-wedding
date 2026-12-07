@@ -16,6 +16,7 @@ import {
   RotateCcw,
   Send,
   Shirt,
+  Smartphone,
   SlidersHorizontal,
   Smile,
   Sparkles,
@@ -43,9 +44,11 @@ import { GuestConfirmModal } from './GuestConfirmModal';
 interface WorldHUDProps {
   guestName: string;
   containerRef: React.RefObject<HTMLDivElement | null>;
+  /** Switch the preview to the 2D invitation */
+  onSwitchTo2D?: () => void;
 }
 
-export function WorldHUD({ guestName, containerRef }: WorldHUDProps) {
+export function WorldHUD({ guestName, containerRef, onSwitchTo2D }: WorldHUDProps) {
   const theme = useWorldStore((s) => s.theme);
   const toggleTheme = useWorldStore((s) => s.toggleTheme);
   const quality = useWorldStore((s) => s.quality);
@@ -397,6 +400,21 @@ export function WorldHUD({ guestName, containerRef }: WorldHUDProps) {
                 : 'Konfirmasi'}
             </span>
           </button>
+
+          {/* Switch to the 2D invitation */}
+          {onSwitchTo2D ? (
+            <button
+              type="button"
+              onClick={onSwitchTo2D}
+              title="Lihat undangan versi 2D"
+              aria-label="Lihat undangan versi 2D"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold backdrop-blur-md transition-transform active:scale-95"
+              style={panelStyle}
+            >
+              <Smartphone className="h-3.5 w-3.5" style={{ color: accentColor }} />
+              <span>2D</span>
+            </button>
+          ) : null}
 
           {/* Day / Night toggle pill */}
           <button

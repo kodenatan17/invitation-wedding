@@ -1,8 +1,18 @@
 'use client';
 
-import { Component, type ErrorInfo, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  Component,
+  type ErrorInfo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import type { WeddingContent } from '@repo/types';
+import { useWeddingTheme } from '@/features/theme/ThemeProvider';
 import {
   loadCompanionOutfitPreference,
   loadOutfitPreference,
@@ -31,6 +41,21 @@ const WorldScene = dynamic(() => import('./WorldScene').then((m) => m.WorldScene
     </div>
   ),
 });
+
+// The 2D invitation is only downloaded when the guest switches to it
+const Experience2D = dynamic(() => import('@/features/invitation-2d/Experience2D'), {
+  ssr: false,
+  loading: () => null,
+});
+
+type PreviewView = '3d' | '2d';
+
+/** Reads `?view=2d` (also accepts `?mode=2d`) so a shared link can open the 2D version directly */
+function initialViewFromUrl(): PreviewView {
+  if (typeof window === 'undefined') return '3d';
+  const p = new URLSearchParams(window.location.search);
+  return (p.get('view') ?? p.get('mode'))?.toLowerCase() === '2d' ? '2d' : '3d';
+}
 
 interface BoundaryState {
   hasError: boolean;
@@ -83,17 +108,48 @@ export interface WorldPreviewClientProps {
   guestName: string;
   guestCode?: string;
   maxParam?: string;
+  /** Wedding content for the 2D invitation view */
+  content: WeddingContent;
 }
 
 export function WorldPreviewClient({
   guestName,
   guestCode,
   maxParam,
+  content,
 }: WorldPreviewClientProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const theme = useWorldStore((s) => s.theme);
   const resolvedName = useWorldStore((s) => s.guestInvite?.displayName ?? guestName);
   const [webglOk, setWebglOk] = useState(true);
+  const [view, setView] = useState<PreviewView>('3d');
+  const [isMobile, setIsMobile] = useState(false);
+  const { setTheme: setWeddingTheme, theme: weddingTheme } = useWeddingTheme();
+
+  const switchView = useCallback(
+    (next: PreviewView) => {
+      // Carry the Siang/Malam mood across both versions
+      if (next === '2d') {
+        setWeddingTheme(useWorldStore.getState().theme === 'night' ? 'malam' : 'siang');
+      } else {
+        useWorldStore.getState().setTheme(weddingTheme === 'malam' ? 'night' : 'day');
+      }
+      setView(next);
+      const url = new URL(window.location.href);
+      url.searchParams.delete('mode');
+      if (next === '2d') url.searchParams.set('view', '2d');
+      else url.searchParams.delete('view');
+      window.history.replaceState(null, '', url);
+    },
+    [setWeddingTheme, weddingTheme],
+  );
+
+  useEffect(() => {
+    setIsMobile(window.matchMedia('(max-width: 767px)').matches);
+    if (initialViewFromUrl() === '2d') switchView('2d');
+    // Only on first mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     setWebglOk(hasWebGLSupport());
@@ -185,6 +241,18 @@ export function WorldPreviewClient({
     return () => window.removeEventListener('resize', onResize);
   }, [guestCode, guestName, maxParam]);
 
+  if (view === '2d') {
+    return (
+      <Experience2D
+        content={content}
+        guestName={resolvedName}
+        framed={!isMobile}
+        onSwitchTo3D={webglOk ? () => switchView('3d') : undefined}
+        switchTo3DLabel="Kembali ke Dunia 3D"
+      />
+    );
+  }
+
   if (!webglOk) {
     return (
       <div className="flex h-[100svh] w-full flex-col items-center justify-center gap-3 bg-[#F5E7D3] px-6 text-center text-[#3E281C]">
@@ -215,7 +283,11 @@ export function WorldPreviewClient({
       <WebGLErrorBoundary>
         <WorldScene />
       </WebGLErrorBoundary>
-      <WorldHUD guestName={resolvedName} containerRef={containerRef} />
+      <WorldHUD
+        guestName={resolvedName}
+        containerRef={containerRef}
+        onSwitchTo2D={() => switchView('2d')}
+      />
     </div>
   );
 }
