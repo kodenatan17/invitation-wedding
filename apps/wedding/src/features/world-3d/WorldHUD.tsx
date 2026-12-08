@@ -334,7 +334,9 @@ export function WorldHUD({ guestName, containerRef, onSwitchTo2D }: WorldHUDProp
                     : ''}
                   {mpTransport === 'supabase'
                     ? 'Terhubung via Supabase Realtime.'
-                    : 'Preview lokal antar-tab browser (buka 2 window untuk uji live).'}
+                    : mpTransport === 'simulated'
+                      ? 'Simulasi tamu (?simPlayers).'
+                      : 'Mode lokal: hanya tab di browser ini yang saling terlihat. Tamu di browser/perangkat lain tidak akan bertemu sampai Supabase Realtime dikonfigurasi.'}
                 </p>
                 {mpStatus === 'connected' ? (
                   <p className="mt-1 text-[10px] leading-snug opacity-85" style={{ color: mutedText }}>

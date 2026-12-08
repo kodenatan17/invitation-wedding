@@ -10,6 +10,8 @@ import {
   hashColorIndex,
   isValidEmoteId,
   MAX_ONLINE_PLAYERS,
+  PRESENCE_HEARTBEAT_MS,
+  resolveTransport,
   remotePlayersMap,
   sanitizePeerName,
   type BroadcastEmotePayload,
@@ -223,7 +225,15 @@ export function MultiplayerSync() {
     // ======================================================================
     // PATH A: Supabase Realtime (when public env vars are configured)
     // ======================================================================
-    if (supabaseUrl && supabaseAnonKey && simulatedPlayers === 0) {
+    const transport = resolveTransport({ supabaseUrl, supabaseAnonKey }, simulatedPlayers);
+    if (transport === 'local-tabs' && process.env.NODE_ENV === 'production') {
+      console.warn(
+        '[multiplayer] NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY missing at build time: ' +
+          'guests only meet other tabs of the same browser.',
+      );
+    }
+
+    if (transport === 'supabase' && supabaseUrl && supabaseAnonKey) {
       let cancelled = false;
       let cleanupSupabase: (() => void) | null = null;
 
@@ -341,6 +351,24 @@ export function MultiplayerSync() {
               }
             });
 
+          const trackSelf = () => {
+            const self = buildSelfPayload();
+            void lobby.track({
+              id: self.id,
+              name: self.name,
+              room: self.room,
+              joinedAt: self.joinedAt,
+              hasCompanion: self.hasCompanion,
+              colorIndex: self.colorIndex,
+            });
+          };
+          // Safari throttles timers & sockets in background tabs; re-announce on return and periodically
+          const onVisible = () => {
+            if (document.visibilityState === 'visible') trackSelf();
+          };
+          document.addEventListener('visibilitychange', onVisible);
+          const heartbeat = window.setInterval(trackSelf, PRESENCE_HEARTBEAT_MS);
+
           const timer = window.setInterval(() => {
             const s = useWorldStore.getState();
             if (s.multiplayerStatus !== 'connected') return;
@@ -391,6 +419,8 @@ export function MultiplayerSync() {
           cleanupSupabase = () => {
             sendEmoteRef.current = null;
             window.clearInterval(timer);
+            window.clearInterval(heartbeat);
+            document.removeEventListener('visibilitychange', onVisible);
             if (roomChannel) void client.removeChannel(roomChannel);
             void client.removeChannel(lobby);
             remotePlayersMap.clear();
