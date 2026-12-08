@@ -447,6 +447,19 @@ export const INTERACTABLES_BY_ROOM: Record<WorldRoomId, InteractableDefinition[]
       ],
     },
     {
+      id: 'photo-board',
+      kind: 'exhibit',
+      title: 'Papan Kenangan',
+      role: 'Album Foto Bersama Mempelai',
+      promptLabel: 'Lihat Papan Kenangan',
+      position: [4.7, 0.22, 6.55],
+      radius: 1.9,
+      lines: [
+        'Papan Kenangan: foto-foto para tamu bersama Ferry & Nurul dari Photo Booth di Pelaminan.',
+        'Belum berfoto? Sapa Ferry & Nurul di Pelaminan, pilih “Foto Bersama”, lalu “Pajang di Papan Kenangan”.',
+      ],
+    },
+    {
       id: 'pendopo-return',
       kind: 'portal',
       title: 'Kembali ke Pelataran Pambagya',

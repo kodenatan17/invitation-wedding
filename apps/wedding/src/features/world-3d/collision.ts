@@ -119,6 +119,8 @@ const BOX_OBSTACLES_BY_ROOM: Record<WorldRoomId, BoxObstacle[]> = {
     // South return gate piers (open center x in [-1.25, +1.25])
     { minX: -3.1, maxX: -1.35, minZ: 7.1, maxZ: 8.2 },
     { minX: 1.35, maxX: 3.1, minZ: 7.1, maxZ: 8.2 },
+    // Papan Kenangan photo board (south-east, facing the gate)
+    { minX: 3.75, maxX: 5.65, minZ: 5.5, maxZ: 6.0 },
   ],
 
   'taman-rembug': [

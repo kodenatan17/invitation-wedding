@@ -26,6 +26,8 @@ import {
   Volume2,
   VolumeX,
   X,
+  Camera,
+  Images,
 } from 'lucide-react';
 import { DAY_PALETTE, NIGHT_PALETTE, WORLD_ROOMS } from './palette';
 import {
@@ -67,6 +69,9 @@ export function WorldHUD({ guestName, containerRef, onSwitchTo2D }: WorldHUDProp
   const openDialogue = useWorldStore((s) => s.openDialogue);
   const advanceDialogue = useWorldStore((s) => s.advanceDialogue);
   const closeDialogue = useWorldStore((s) => s.closeDialogue);
+  const setPhotoBoothOpen = useWorldStore((s) => s.setPhotoBoothOpen);
+  const setPhotoAlbumOpen = useWorldStore((s) => s.setPhotoAlbumOpen);
+  const boardPhotoCount = useWorldStore((s) => s.boardPhotos.length);
   const isTouchDevice = useWorldStore((s) => s.isTouchDevice);
   const localWishes = useWorldStore((s) => s.localWishes);
   const addLocalWish = useWorldStore((s) => s.addLocalWish);
@@ -851,6 +856,28 @@ export function WorldHUD({ guestName, containerRef, onSwitchTo2D }: WorldHUDProp
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                  {dialogue.interactable.id === 'couple-pelaminan' ? (
+                    <button
+                      type="button"
+                      onClick={() => setPhotoBoothOpen(true)}
+                      className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-transform active:scale-95"
+                      style={{ borderColor: panelStyle.borderColor }}
+                    >
+                      <Camera className="h-3 w-3" style={{ color: accentColor }} />
+                      Foto Bersama
+                    </button>
+                  ) : null}
+                  {dialogue.interactable.id === 'photo-board' ? (
+                    <button
+                      type="button"
+                      onClick={() => setPhotoAlbumOpen(true)}
+                      className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-transform active:scale-95"
+                      style={{ borderColor: panelStyle.borderColor }}
+                    >
+                      <Images className="h-3 w-3" style={{ color: accentColor }} />
+                      Buka Album ({boardPhotoCount})
+                    </button>
+                  ) : null}
                   {dialogue.interactable.id === 'npc-bagas' ||
                   dialogue.interactable.id === 'npc-sekar' ? (
                     <button

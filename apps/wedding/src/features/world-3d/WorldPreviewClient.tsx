@@ -23,6 +23,8 @@ import {
 } from './store';
 import { WorldHUD } from './WorldHUD';
 import { detectSafari } from './browser';
+import { PhotoBoothModal } from './photo-booth/PhotoBoothModal';
+import { PhotoAlbumModal } from './photo-booth/PhotoAlbumModal';
 import { MultiplayerSync } from './components/MultiplayerSync';
 import {
   loadGuestConfirmationLocal,
@@ -291,6 +293,8 @@ export function WorldPreviewClient({
         containerRef={containerRef}
         onSwitchTo2D={() => switchView('2d')}
       />
+      <PhotoBoothModal content={content} guestName={resolvedName} />
+      <PhotoAlbumModal />
     </div>
   );
 }

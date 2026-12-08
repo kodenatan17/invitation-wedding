@@ -60,6 +60,9 @@ export function GuestAvatar() {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target)) return;
+      // The Photo Booth modal owns the keyboard (Enter/Space must press its buttons)
+      const ui = useWorldStore.getState();
+      if (ui.photoBoothOpen || ui.photoAlbumOpen) return;
       const code = e.code;
 
       if (
@@ -160,6 +163,8 @@ export function GuestAvatar() {
       !store.activeDialogue &&
       !store.isTransitioning &&
       !store.confirmModalOpen &&
+      !store.photoBoothOpen &&
+      !store.photoAlbumOpen &&
       store.multiplayerStatus !== 'full'
     ) {
       if (keys.has('KeyW') || keys.has('ArrowUp')) inputForward += 1;
