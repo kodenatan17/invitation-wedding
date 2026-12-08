@@ -9,6 +9,8 @@ import { getOutfit } from '../outfits';
 import { computeEmotePose, formatEmoteBubble } from '../multiplayer';
 import { AvatarOutfitModel, type AvatarRig } from './AvatarOutfitModel';
 import { useWorldStore, worldRuntime } from '../store';
+import { useFishingStore } from '../fishing/fishingStore';
+import { fishingRuntime } from '../fishing/runtime';
 import { findNearestInteractable, getGroundHeight, resolvePlayerCollision } from '../collision';
 
 const MAX_SPEED = 3.7;
@@ -63,6 +65,9 @@ export function GuestAvatar() {
       // The Photo Booth modal owns the keyboard (Enter/Space must press its buttons)
       const ui = useWorldStore.getState();
       if (ui.photoBoothOpen || ui.photoAlbumOpen) return;
+      // The fishing panel owns Space/E (cast & hold to pull) and Escape while a line is out
+      const fishing = useFishingStore.getState();
+      if (fishing.pondId || fishing.bookTab) return;
       const code = e.code;
 
       if (
@@ -165,6 +170,7 @@ export function GuestAvatar() {
       !store.confirmModalOpen &&
       !store.photoBoothOpen &&
       !store.photoAlbumOpen &&
+      !fishingRuntime.active &&
       store.multiplayerStatus !== 'full'
     ) {
       if (keys.has('KeyW') || keys.has('ArrowUp')) inputForward += 1;
@@ -218,6 +224,18 @@ export function GuestAvatar() {
       worldRuntime.playerYaw += diff * (1 - Math.exp(-12 * dt));
     }
 
+    // Fishing: stand still and face the float
+    if (fishingRuntime.active) {
+      const targetYaw = Math.atan2(
+        fishingRuntime.targetX - worldRuntime.playerX,
+        fishingRuntime.targetZ - worldRuntime.playerZ,
+      );
+      let diff = targetYaw - worldRuntime.playerYaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      worldRuntime.playerYaw += diff * (1 - Math.exp(-10 * dt));
+    }
+
     const targetY = getGroundHeight(worldRuntime.playerX, worldRuntime.playerZ, roomId);
     worldRuntime.playerY = THREE.MathUtils.damp(worldRuntime.playerY, targetY, 14, dt);
 
@@ -259,15 +277,30 @@ export function GuestAvatar() {
       emotePose && emotePose.rightArmX !== null
         ? THREE.MathUtils.lerp(baseRightX, emotePose.rightArmX, ew)
         : baseRightX;
-    const targetLeftZ = (emotePose?.leftArmZ ?? 0) * ew;
-    const targetRightZ = (emotePose?.rightArmZ ?? 0) * ew;
+    let targetLeftZ = (emotePose?.leftArmZ ?? 0) * ew;
+    let targetRightZ = (emotePose?.rightArmZ ?? 0) * ew;
+    let armLeftX = targetLeftX;
+    let armRightX = targetRightX;
+
+    // Both hands forward on the rod; tugging back while reeling
+    if (fishingRuntime.active) {
+      const reel = fishingRuntime.phase === 'reeling';
+      const tug = reel ? Math.sin(worldRuntime.elapsed * 14) * 0.08 * fishingRuntime.pull : 0;
+      armLeftX = -0.95 + (reel ? 0.15 * fishingRuntime.tension : 0) + tug;
+      armRightX = -0.95 + (reel ? 0.15 * fishingRuntime.tension : 0) - tug;
+      targetLeftZ = 0.25;
+      targetRightZ = -0.25;
+      if (bodyRef.current && reel) {
+        bodyRef.current.rotation.x = -0.1 * fishingRuntime.tension;
+      }
+    }
 
     if (leftArmRef.current) {
-      leftArmRef.current.rotation.x = THREE.MathUtils.damp(leftArmRef.current.rotation.x, targetLeftX, 18, dt);
+      leftArmRef.current.rotation.x = THREE.MathUtils.damp(leftArmRef.current.rotation.x, armLeftX, 18, dt);
       leftArmRef.current.rotation.z = THREE.MathUtils.damp(leftArmRef.current.rotation.z, targetLeftZ, 18, dt);
     }
     if (rightArmRef.current) {
-      rightArmRef.current.rotation.x = THREE.MathUtils.damp(rightArmRef.current.rotation.x, targetRightX, 18, dt);
+      rightArmRef.current.rotation.x = THREE.MathUtils.damp(rightArmRef.current.rotation.x, armRightX, 18, dt);
       rightArmRef.current.rotation.z = THREE.MathUtils.damp(rightArmRef.current.rotation.z, targetRightZ, 18, dt);
     }
     if (leftLegRef.current) {

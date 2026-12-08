@@ -1,3 +1,4 @@
+import { FISHING_PONDS } from './fishing/ponds';
 import {
   INTERACTABLES_BY_ROOM,
   type InteractableDefinition,
@@ -182,8 +183,10 @@ const CIRCLE_OBSTACLES_BY_ROOM: Record<WorldRoomId, CircleObstacle[]> = {
     // Corner miniature garden trees
     { x: -6.4, z: 5.6, r: 0.72 },
     { x: 6.4, z: 5.9, r: 0.65 },
-    { x: 6.4, z: -1.8, r: 0.62 },
+    { x: 6.6, z: -2.6, r: 0.62 },
     { x: -0.9, z: -5.6, r: 0.62 },
+    // Two fishing ponds (Sendang Tirta SW, Sendang Kencana E) — guests fish from the bank
+    ...FISHING_PONDS.map((p) => ({ x: p.x, z: p.z, r: p.radius + 0.05 })),
     // Pathway lanterns
     { x: -1.35, z: 2.0, r: 0.28 },
     { x: 1.35, z: 2.0, r: 0.28 },

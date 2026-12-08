@@ -25,6 +25,8 @@ import { WorldHUD } from './WorldHUD';
 import { detectSafari } from './browser';
 import { PhotoBoothModal } from './photo-booth/PhotoBoothModal';
 import { PhotoAlbumModal } from './photo-booth/PhotoAlbumModal';
+import { FishingPanel } from './fishing/FishingPanel';
+import { FishingBook } from './fishing/FishingBook';
 import { MultiplayerSync } from './components/MultiplayerSync';
 import {
   loadGuestConfirmationLocal,
@@ -295,6 +297,8 @@ export function WorldPreviewClient({
       />
       <PhotoBoothModal content={content} guestName={resolvedName} />
       <PhotoAlbumModal />
+      <FishingPanel guestName={resolvedName} />
+      <FishingBook />
     </div>
   );
 }

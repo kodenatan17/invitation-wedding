@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { parseGuestName } from '@repo/utils';
+import { getClientIp } from '@/lib/client-ip';
 import { checkPhotoRateLimit, listBoardPhotos, saveBoardPhoto } from '@/lib/photo-booth-store';
 import {
   isPhotoPose,
@@ -10,15 +11,6 @@ import {
 } from '@/lib/photo-board';
 
 export const dynamic = 'force-dynamic';
-
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) return first;
-  }
-  return req.headers.get('x-real-ip') ?? 'local';
-}
 
 /** Latest photos pinned on the Papan Kenangan board */
 export async function GET() {

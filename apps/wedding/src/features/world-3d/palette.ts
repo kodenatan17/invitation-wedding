@@ -1,3 +1,6 @@
+import { FISHING_POND_RULES } from '@/lib/fishing';
+import { FISHING_PONDS, pondInteractableId } from './fishing/ponds';
+
 export type WorldTheme = 'day' | 'night';
 
 export type WorldRoomId =
@@ -137,7 +140,7 @@ export const WORLD_ROOMS: WorldRoomInfo[] = [
     defaultSpawn: { x: -5.8, z: -0.4, yaw: Math.PI / 2 },
     portalPosition: [7.4, 0, -0.8],
     description:
-      'Taman timur yang asri dengan kolam koi berjembatan kayu lengkung, bale gazebo, sudut wedang berlampu gantung, dan Pohon Harapan.',
+      'Taman timur yang asri dengan kolam koi berjembatan kayu lengkung, dua kolam pancing (Sendang Tirta & Sendang Kencana), bale gazebo, sudut wedang berlampu gantung, dan Pohon Harapan.',
   },
 ];
 
@@ -486,8 +489,24 @@ export const INTERACTABLES_BY_ROOM: Record<WorldRoomId, InteractableDefinition[]
         'Monggo pinarak, silakan santai di Taman Rembug! Cicipi hangatnya wedang jahe dan jajanan pasar di sudut taman ini.',
         'Cobalah berjalan menyeberangi jembatan kayu di atas kolam koi menuju Pohon Harapan di sudut timur laut.',
         'Di malam hari (Ratri Kencana), lampu gantung taman dan lentera doa di Pohon Harapan menyala indah bersama kunang-kunang.',
+        'Suka memancing? Ada dua kolam pancing: Sendang Tirta di barat daya dan Sendang Kencana di timur. Kumpulkan 15 jenis ikan dan rebut Tangkapan Terbesar!',
       ],
     },
+    ...FISHING_PONDS.map(
+      (pond): InteractableDefinition => ({
+        id: pondInteractableId(pond.id),
+        kind: 'exhibit',
+        title: `Kolam Pancing ${pond.name}`,
+        role: FISHING_POND_RULES[pond.id].blurb,
+        promptLabel: `Memancing di ${pond.name}`,
+        position: [pond.x, 0.06, pond.z],
+        radius: pond.interactRadius,
+        lines: [
+          `${pond.name}: lempar kail, tunggu pelampung bergetar, lalu tarik-menarik dengan ikan sampai tertangkap.`,
+          'Tahan TARIK untuk menggulung, lepaskan saat senar terlalu tegang agar tidak putus. Jenis, berat, dan kelangkaan ikan selalu acak.',
+        ],
+      }),
+    ),
     {
       id: 'wishing-tree',
       kind: 'wishing-tree',

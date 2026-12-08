@@ -30,6 +30,7 @@ import { CameraController } from './components/CameraController';
 import { GaleriTresnaRoom } from './rooms/GaleriTresnaRoom';
 import { PendopoAgungRoom } from './rooms/PendopoAgungRoom';
 import { TamanRembugRoom } from './rooms/TamanRembugRoom';
+import { FishingRig } from './fishing/FishingRig';
 
 function PelataranPambagyaRoom({ quality }: { quality: QualityTier }) {
   const detailedTiles = quality !== 'low';
@@ -171,6 +172,7 @@ function ActiveWeddingWorld({ profile }: { profile: RenderProfile }) {
       <GuestAvatar />
       <CompanionAvatar />
       <RemotePlayers />
+      {currentRoom === 'taman-rembug' ? <FishingRig /> : null}
 
       {/* Living Day butterflies & Night glowing fireflies present in ALL 4 worlds */}
       <ButterflySystem count={quality === 'low' ? 6 : currentRoom === 'taman-rembug' ? 14 : 11} />
