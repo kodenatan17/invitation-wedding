@@ -324,7 +324,6 @@ export function GuestAvatar() {
         <Html
           position={[0, 1.72, 0]}
           center
-          distanceFactor={17}
           style={{ pointerEvents: 'none', userSelect: 'none' }}
         >
           <span

@@ -424,7 +424,6 @@ function RemoteGuestMesh({ peerId }: { peerId: string }) {
           <Html
             position={[0, 1.88, 0]}
             center
-            distanceFactor={17}
             style={{ pointerEvents: 'none', userSelect: 'none' }}
           >
             <span
@@ -444,7 +443,6 @@ function RemoteGuestMesh({ peerId }: { peerId: string }) {
         <Html
           position={[0, 1.52, 0]}
           center
-          distanceFactor={18}
           style={{ pointerEvents: 'none', userSelect: 'none' }}
         >
           <span
