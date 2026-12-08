@@ -9,6 +9,9 @@ import { useWorldStore, worldRuntime, type QualityTier } from '../store';
 
 export interface DayNightLightingProps {
   quality: QualityTier;
+  /** Key light shadow map size (lighter profile on Safari, see browser.ts) */
+  shadowMapSize: number;
+  shadowBlurSamples: number;
 }
 
 const C_DAY_BG = new THREE.Color('#C8DFEC');
@@ -37,7 +40,11 @@ const MOON_POS = new THREE.Vector3(-14, 21, -11);
  * - Warm golden reflected courtyard bounce light, twinkling stars, floating day petals,
  *   and drifting night golden particles.
  */
-export function DayNightLighting({ quality }: DayNightLightingProps) {
+export function DayNightLighting({
+  quality,
+  shadowMapSize,
+  shadowBlurSamples,
+}: DayNightLightingProps) {
   const { scene } = useThree();
   const theme = useWorldStore((s) => s.theme);
 
@@ -56,7 +63,6 @@ export function DayNightLighting({ quality }: DayNightLightingProps) {
   const goldDustRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
-  const shadowMapSize = quality === 'high' ? 2048 : quality === 'medium' ? 1024 : 512;
   const petalCount = quality === 'low' ? 14 : 28;
   const dustCount = quality === 'low' ? 18 : 36;
   const starCount = quality === 'low' ? 110 : 220;
@@ -295,7 +301,7 @@ export function DayNightLighting({ quality }: DayNightLightingProps) {
         shadow-bias={-0.0003}
         shadow-normalBias={0.03}
         shadow-radius={6}
-        shadow-blurSamples={16}
+        shadow-blurSamples={shadowBlurSamples}
       />
 
       {/* Opposite Soft Rim / Fill Light */}

@@ -22,6 +22,7 @@ import {
   worldRuntime,
 } from './store';
 import { WorldHUD } from './WorldHUD';
+import { detectSafari } from './browser';
 import { MultiplayerSync } from './components/MultiplayerSync';
 import {
   loadGuestConfirmationLocal,
@@ -183,7 +184,9 @@ export function WorldPreviewClient({
     const savedQuality = loadQualityPreference();
     if (savedQuality) {
       store.setQuality(savedQuality, { manual: true });
-    } else if (window.innerWidth < 640) {
+    } else if (window.innerWidth < 640 || detectSafari()) {
+      // Small screens and Safari (WebGL on Metal is much slower with heavy post-processing)
+      // start on "Sedang"; the guest can still pick "Tinggi" in the quality menu.
       store.setQuality('medium');
     }
 

@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { ContactShadows } from '@react-three/drei';
+import { ContactShadows, PerformanceMonitor } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, SMAA, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { WorldTextureProvider } from './TextureContext';
 import { useWorldStore, type QualityTier } from './store';
+import { detectSafari, getRenderProfile, type RenderProfile } from './browser';
 import { DayNightLighting } from './components/DayNightLighting';
 import { LagSampler } from './components/LagSampler';
 import { DioramaFoundation } from './components/DioramaFoundation';
@@ -122,7 +123,7 @@ function PelataranPambagyaRoom({ quality }: { quality: QualityTier }) {
   );
 }
 
-function ActiveWeddingWorld() {
+function ActiveWeddingWorld({ profile }: { profile: RenderProfile }) {
   const quality = useWorldStore((s) => s.quality);
   const currentRoom = useWorldStore((s) => s.currentRoom);
   const detailedTiles = quality !== 'low';
@@ -139,7 +140,11 @@ function ActiveWeddingWorld() {
   return (
     <WorldTextureProvider>
       {/* Shared animated Day (Sekar Arum) <-> Night (Ratri Kencana) atmosphere across all 4 worlds */}
-      <DayNightLighting quality={quality} />
+      <DayNightLighting
+        quality={quality}
+        shadowMapSize={profile.shadowMapSize}
+        shadowBlurSamples={profile.shadowBlurSamples}
+      />
 
       {/* Grounded soft ambient occlusion shadows re-baked once per active room */}
       {quality !== 'low' ? (
@@ -151,7 +156,7 @@ function ActiveWeddingWorld() {
           blur={2.6}
           far={4.6}
           frames={1}
-          resolution={quality === 'high' ? 1024 : 512}
+          resolution={profile.contactShadowResolution}
           color="#24301C"
         />
       ) : null}
@@ -187,17 +192,22 @@ function ActiveWeddingWorld() {
       <CameraController />
 
       {/* Subtle selective Bloom for warm golden lanterns, picture lights, festoon bulbs & fireflies at night */}
-      {quality !== 'low' ? (
+      {profile.postProcessing ? (
         <EffectComposer multisampling={0}>
-          {/* Soft clay-render ambient occlusion in creases (roof/eave, puff overlaps, wall feet) */}
-          <N8AO
-            halfRes={quality !== 'high'}
-            quality={quality === 'high' ? 'medium' : 'performance'}
-            aoRadius={1.1}
-            distanceFalloff={0.6}
-            intensity={2.2}
-            color="#2B2A33"
-          />
+          {/* Soft clay-render ambient occlusion in creases (roof/eave, puff overlaps, wall feet).
+              Skipped on Safari, where this pass alone can halve the frame rate. */}
+          {profile.ambientOcclusion ? (
+            <N8AO
+              halfRes={quality !== 'high'}
+              quality={quality === 'high' ? 'medium' : 'performance'}
+              aoRadius={1.1}
+              distanceFalloff={0.6}
+              intensity={2.2}
+              color="#2B2A33"
+            />
+          ) : (
+            <></>
+          )}
           <Bloom
             mipmapBlur
             luminanceThreshold={1.08}
@@ -206,7 +216,7 @@ function ActiveWeddingWorld() {
           />
           <Vignette eskil={false} offset={0.28} darkness={0.24} />
           {/* The composer bypasses MSAA; SMAA restores smooth edges on roofs & canopies */}
-          <SMAA />
+          {profile.smaa ? <SMAA /> : <></>}
         </EffectComposer>
       ) : null}
     </WorldTextureProvider>
@@ -215,13 +225,15 @@ function ActiveWeddingWorld() {
 
 export function WorldScene() {
   const quality = useWorldStore((s) => s.quality);
-  const [dpr, setDpr] = useState<[number, number]>([1, 2]);
+  const [safari] = useState(detectSafari);
+  const profile = useMemo(() => getRenderProfile(quality, safari), [quality, safari]);
+  // Live DPR: starts at the tier maximum and only steps down while the frame rate keeps declining.
+  // This never changes the quality tier itself (that stays a suggestion, see perfAdvisor.ts).
+  const [dpr, setDpr] = useState<number>(profile.dpr[1]);
 
   useEffect(() => {
-    if (quality === 'high') setDpr([1, 2]);
-    else if (quality === 'medium') setDpr([1, 1.5]);
-    else setDpr([1, 1]);
-  }, [quality]);
+    setDpr(profile.dpr[1]);
+  }, [profile]);
 
   return (
     <Canvas
@@ -231,16 +243,21 @@ export function WorldScene() {
       camera={{ position: [22, 18, 22], zoom: 30, near: -60, far: 140 }}
       gl={{
         antialias: quality !== 'low',
-        powerPreference: 'high-performance',
+        powerPreference: profile.powerPreference,
         // Neutral tone mapping keeps clay terracotta & lawn greens saturated (ACES washes them out)
         toneMapping: THREE.NeutralToneMapping,
         toneMappingExposure: 1.0,
       }}
       className="h-full w-full touch-none select-none"
     >
+      <PerformanceMonitor
+        onDecline={() =>
+          setDpr((d) => Math.max(profile.dpr[0], Math.round((d - 0.25) * 100) / 100))
+        }
+      />
       {/* Suggests (never forces) a lighter quality tier on severe sustained lag */}
       <LagSampler />
-      <ActiveWeddingWorld />
+      <ActiveWeddingWorld profile={profile} />
     </Canvas>
   );
 }
