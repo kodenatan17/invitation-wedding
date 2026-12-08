@@ -20,6 +20,8 @@ import { findNearestInteractable, resolvePlayerCollision } from '../collision';
 import { INTERACTABLES_BY_ROOM } from '../palette';
 import { castLine, createFishingState, setHook, stepFishing, type FishingState } from './engine';
 import { castTarget, FISHING_PONDS, pondIdFromInteractable, pondInteractableId } from './ponds';
+import { encodeLocalFishing, fishingMetaKey, fishingSyncKey, parseFishingSnapshot } from './remote';
+import { fishingRuntime, resetFishingRuntime } from './runtime';
 
 /** Small deterministic PRNG (mulberry32) */
 function seeded(seed: number): Rng {
@@ -255,5 +257,56 @@ describe('Taman Rembug fishing ponds', () => {
     // The walk in from the west gate (z ≈ -0.4) stays clear
     const spawn = resolvePlayerCollision(-5.8, -0.4, 'taman-rembug');
     expect(spawn).toEqual({ x: -5.8, z: -0.4 });
+  });
+});
+
+describe('fishing seen by other guests', () => {
+  it('sends nothing while not fishing and a compact snapshot while fishing', () => {
+    resetFishingRuntime();
+    expect(encodeLocalFishing()).toBeNull();
+    expect(fishingSyncKey(null)).toBe('off');
+
+    fishingRuntime.active = true;
+    fishingRuntime.phase = 'reeling';
+    fishingRuntime.targetX = 1.234;
+    fishingRuntime.targetZ = -0.876;
+    fishingRuntime.tension = 0.4567;
+    fishingRuntime.progress = 0.5;
+    fishingRuntime.pull = 0.3;
+    const snap = encodeLocalFishing()!;
+    expect(snap).toEqual({ ph: 'reeling', tx: 1.23, tz: -0.88, te: 0.46, pr: 0.5, pu: 0.3 });
+    expect(JSON.stringify(snap).length).toBeLessThan(80);
+    expect(fishingMetaKey(snap)).toBe('on');
+
+    // A visible change in the fight triggers a new broadcast; jitter below 0.1 does not
+    const moved = { ...snap, te: 0.62 };
+    expect(fishingSyncKey(moved)).not.toBe(fishingSyncKey(snap));
+    expect(fishingSyncKey({ ...snap, te: 0.47 })).toBe(fishingSyncKey(snap));
+
+    fishingRuntime.phase = 'caught';
+    fishingRuntime.caughtSpeciesId = 'koi-kohaku';
+    fishingRuntime.caughtGrams = 3200;
+    const caught = encodeLocalFishing()!;
+    expect(caught.sp).toBe('koi-kohaku');
+    expect(fishingMetaKey(caught)).toBe('caught:koi-kohaku:3200');
+    resetFishingRuntime();
+  });
+
+  it("validates a peer's snapshot from the network", () => {
+    expect(parseFishingSnapshot(null)).toBeNull();
+    expect(parseFishingSnapshot({ ph: 'dancing', tx: 0, tz: 0 })).toBeNull();
+    expect(parseFishingSnapshot({ ph: 'waiting', tx: 999, tz: 0 })).toBeNull();
+    expect(parseFishingSnapshot({ ph: 'reeling', tx: 1, tz: 2, te: 7, pr: -1, pu: 'x' })).toEqual({
+      ph: 'reeling',
+      tx: 1,
+      tz: 2,
+      te: 1,
+      pr: 0,
+      pu: 0,
+    });
+    // Unknown species or a fish shown outside the "caught" phase is dropped
+    expect(parseFishingSnapshot({ ph: 'caught', tx: 1, tz: 2, sp: '<img>', w: 10 })?.sp).toBeUndefined();
+    expect(parseFishingSnapshot({ ph: 'waiting', tx: 1, tz: 2, sp: 'nila', w: 500 })?.sp).toBeUndefined();
+    expect(parseFishingSnapshot({ ph: 'caught', tx: 1, tz: 2, sp: 'nila', w: 500 })).toMatchObject({ sp: 'nila', w: 500 });
   });
 });

@@ -11,6 +11,7 @@ import { AvatarOutfitModel, type AvatarRig } from './AvatarOutfitModel';
 import { useWorldStore, worldRuntime } from '../store';
 import { useFishingStore } from '../fishing/fishingStore';
 import { fishingRuntime } from '../fishing/runtime';
+import { fishingArmPose, yawTowards } from '../fishing/remote';
 import { findNearestInteractable, getGroundHeight, resolvePlayerCollision } from '../collision';
 
 const MAX_SPEED = 3.7;
@@ -226,9 +227,11 @@ export function GuestAvatar() {
 
     // Fishing: stand still and face the float
     if (fishingRuntime.active) {
-      const targetYaw = Math.atan2(
-        fishingRuntime.targetX - worldRuntime.playerX,
-        fishingRuntime.targetZ - worldRuntime.playerZ,
+      const targetYaw = yawTowards(
+        worldRuntime.playerX,
+        worldRuntime.playerZ,
+        fishingRuntime.targetX,
+        fishingRuntime.targetZ,
       );
       let diff = targetYaw - worldRuntime.playerYaw;
       while (diff > Math.PI) diff -= Math.PI * 2;
@@ -284,15 +287,12 @@ export function GuestAvatar() {
 
     // Both hands forward on the rod; tugging back while reeling
     if (fishingRuntime.active) {
-      const reel = fishingRuntime.phase === 'reeling';
-      const tug = reel ? Math.sin(worldRuntime.elapsed * 14) * 0.08 * fishingRuntime.pull : 0;
-      armLeftX = -0.95 + (reel ? 0.15 * fishingRuntime.tension : 0) + tug;
-      armRightX = -0.95 + (reel ? 0.15 * fishingRuntime.tension : 0) - tug;
-      targetLeftZ = 0.25;
-      targetRightZ = -0.25;
-      if (bodyRef.current && reel) {
-        bodyRef.current.rotation.x = -0.1 * fishingRuntime.tension;
-      }
+      const pose = fishingArmPose(fishingRuntime.phase, fishingRuntime.tension, fishingRuntime.pull, worldRuntime.elapsed);
+      armLeftX = pose.leftX;
+      armRightX = pose.rightX;
+      targetLeftZ = pose.leftZ;
+      targetRightZ = pose.rightZ;
+      if (bodyRef.current && fishingRuntime.phase === 'reeling') bodyRef.current.rotation.x = pose.bodyRotX;
     }
 
     if (leftArmRef.current) {

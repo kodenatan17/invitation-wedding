@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useEffect, useRef } from 'react';
+import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -10,6 +10,9 @@ import { getGroundHeight } from '../collision';
 import { useWorldTextures } from '../TextureContext';
 import { useWorldStore, worldRuntime } from '../store';
 import { computeEmotePose, formatEmoteBubble, remotePlayersMap } from '../multiplayer';
+import { formatWeight, getSpecies } from '@/lib/fishing';
+import { FishingRigView, type RigFrame } from '../fishing/FishingRig';
+import { fishingArmPose, yawTowards } from '../fishing/remote';
 
 interface LiteChibiRefs {
   body: RefObject<THREE.Group | null>;
@@ -208,6 +211,8 @@ function RemoteGuestMesh({ peerId }: { peerId: string }) {
   const rightArmRef = useRef<THREE.Group>(null);
   const walkPhaseRef = useRef(0);
   const initRef = useRef(false);
+  // Peer fishing values arrive ~5×/s; eased here so the rod and float move smoothly
+  const fishSmoothRef = useRef({ tension: 0, progress: 0, pull: 0 });
 
   // Remote companion chibi refs (shown live when peer.hasCompanion === true)
   const compRootRef = useRef<THREE.Group>(null);
@@ -238,6 +243,32 @@ function RemoteGuestMesh({ peerId }: { peerId: string }) {
   const peerName = peerMeta?.name ?? 'Tamu';
   const labelText = hasCompanion ? `${peerName} (+1)` : peerName;
   const activeEmote = peerMeta?.activeEmote ?? null;
+  const fishing = peerMeta?.fishing ?? null;
+  const caughtSpecies = fishing?.ph === 'caught' && fishing.sp ? getSpecies(fishing.sp) : null;
+  const catchBubble = caughtSpecies && fishing?.w ? `🎣 Dapat ${caughtSpecies.name} ${formatWeight(fishing.w)}!` : null;
+
+  const readFishing = useCallback(
+    (f: RigFrame) => {
+      const peer = remotePlayersMap.get(peerId);
+      const g = rootRef.current;
+      const snap = peer?.fishing ?? null;
+      f.active = !!snap && !!g;
+      if (!snap || !g) return;
+      const fs = fishSmoothRef.current;
+      f.phase = snap.ph;
+      f.tension = fs.tension;
+      f.progress = fs.progress;
+      f.pull = fs.pull;
+      f.targetX = snap.tx;
+      f.targetZ = snap.tz;
+      f.x = g.position.x;
+      f.y = g.position.y;
+      f.z = g.position.z;
+      f.yaw = g.rotation.y;
+      f.fishColor = (snap.sp && getSpecies(snap.sp)?.color) || '#C9CFC4';
+    },
+    [peerId],
+  );
 
   const handleSelect = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -272,7 +303,11 @@ function RemoteGuestMesh({ peerId }: { peerId: string }) {
       g.position.y = THREE.MathUtils.lerp(g.position.y, peer.y, k);
       g.position.z = THREE.MathUtils.lerp(g.position.z, peer.z, k);
 
-      let diff = peer.yaw - g.rotation.y;
+      // A fishing peer always faces their float
+      const targetYaw = peer.fishing
+        ? yawTowards(g.position.x, g.position.z, peer.fishing.tx, peer.fishing.tz)
+        : peer.yaw;
+      let diff = targetYaw - g.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       g.rotation.y += diff * k;
@@ -297,16 +332,31 @@ function RemoteGuestMesh({ peerId }: { peerId: string }) {
 
     const baseLeftX = swing * 0.55;
     const baseRightX = -swing * 0.55;
-    const tLeftX =
+    let tLeftX =
       emotePose && emotePose.leftArmX !== null
         ? THREE.MathUtils.lerp(baseLeftX, emotePose.leftArmX, ew)
         : baseLeftX;
-    const tRightX =
+    let tRightX =
       emotePose && emotePose.rightArmX !== null
         ? THREE.MathUtils.lerp(baseRightX, emotePose.rightArmX, ew)
         : baseRightX;
-    const tLeftZ = (emotePose?.leftArmZ ?? 0) * ew;
-    const tRightZ = (emotePose?.rightArmZ ?? 0) * ew;
+    let tLeftZ = (emotePose?.leftArmZ ?? 0) * ew;
+    let tRightZ = (emotePose?.rightArmZ ?? 0) * ew;
+
+    const fish = peer.fishing;
+    const fs = fishSmoothRef.current;
+    if (fish) {
+      const kf = 1 - Math.exp(-8 * dt);
+      fs.tension += (fish.te - fs.tension) * kf;
+      fs.progress += (fish.pr - fs.progress) * kf;
+      fs.pull += (fish.pu - fs.pull) * kf;
+      const pose = fishingArmPose(fish.ph, fs.tension, fs.pull, worldRuntime.elapsed);
+      tLeftX = pose.leftX;
+      tRightX = pose.rightX;
+      tLeftZ = pose.leftZ;
+      tRightZ = pose.rightZ;
+      if (bodyRef.current) bodyRef.current.rotation.x = pose.bodyRotX;
+    }
 
     if (leftArmRef.current) {
       leftArmRef.current.rotation.x = THREE.MathUtils.damp(leftArmRef.current.rotation.x, tLeftX, 16, dt);
@@ -419,8 +469,8 @@ function RemoteGuestMesh({ peerId }: { peerId: string }) {
           castShadow={castShadow}
         />
 
-        {/* Floating emote bubble above head */}
-        {activeEmote ? (
+        {/* Floating emote bubble above head (or the fish they just landed) */}
+        {activeEmote || catchBubble ? (
           <Html
             position={[0, 1.88, 0]}
             center
@@ -434,7 +484,7 @@ function RemoteGuestMesh({ peerId }: { peerId: string }) {
                 color: isNight ? '#111A2E' : '#3E281C',
               }}
             >
-              {formatEmoteBubble(activeEmote)}
+              {activeEmote ? formatEmoteBubble(activeEmote) : catchBubble}
             </span>
           </Html>
         ) : null}
@@ -471,10 +521,13 @@ function RemoteGuestMesh({ peerId }: { peerId: string }) {
                   : '#3E281C',
             }}
           >
-            {labelText}
+            {fishing ? `${labelText} · 🎣` : labelText}
           </span>
         </Html>
       </group>
+
+      {/* Rod, line and float while the peer is fishing */}
+      {fishing ? <FishingRigView read={readFishing} /> : null}
 
       {/* Remote guest's companion chibi (shown when peer confirmed Berdua / 2+ org) */}
       {hasCompanion ? (

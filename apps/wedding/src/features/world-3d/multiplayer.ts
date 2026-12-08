@@ -1,4 +1,5 @@
 import type { WorldRoomId } from './palette';
+import type { RemoteFishingSnapshot } from './fishing/remote';
 
 export const MAX_ONLINE_PLAYERS = 15;
 export const DEFAULT_WEDDING_CHANNEL = 'ferry-nurul';
@@ -216,6 +217,8 @@ export interface RemotePlayerState {
   colorIndex: number;
   lastSeen: number;
   activeEmote: ActiveEmoteState | null;
+  /** What the peer is doing at a fishing pond (null when not fishing) */
+  fishing: RemoteFishingSnapshot | null;
 }
 
 export interface LobbySlotDecision {
@@ -356,6 +359,7 @@ export interface BroadcastPosePayload {
   companionOutfitId?: string;
   colorIndex: number;
   joinedAt: number;
+  fishing?: RemoteFishingSnapshot | null;
 }
 
 export interface BroadcastEmotePayload {

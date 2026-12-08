@@ -18,6 +18,9 @@ export const fishingRuntime = {
   pondZ: 0,
   /** Colour of the hooked fish, revealed when it is landed */
   fishColor: '#C9CFC4',
+  /** Landed fish, shown to other guests in the "Dapat …!" bubble */
+  caughtSpeciesId: null as string | null,
+  caughtGrams: 0,
 };
 
 export function resetFishingRuntime(): void {
@@ -26,4 +29,6 @@ export function resetFishingRuntime(): void {
   fishingRuntime.tension = 0;
   fishingRuntime.progress = 0;
   fishingRuntime.pull = 0;
+  fishingRuntime.caughtSpeciesId = null;
+  fishingRuntime.caughtGrams = 0;
 }

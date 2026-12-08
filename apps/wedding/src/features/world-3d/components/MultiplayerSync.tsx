@@ -22,6 +22,7 @@ import {
 import { getCompanionOutfit, getOutfit } from '../outfits';
 import type { WorldRoomId } from '../palette';
 import { useWorldStore, worldRuntime } from '../store';
+import { encodeLocalFishing, fishingMetaKey, fishingSyncKey, parseFishingSnapshot } from '../fishing/remote';
 
 const VALID_ROOMS: Set<string> = new Set([
   'pelataran-pambagya',
@@ -134,6 +135,7 @@ export function MultiplayerSync() {
         companionOutfitId: s.companionOutfitId,
         colorIndex,
         joinedAt,
+        fishing: encodeLocalFishing(),
       };
     };
 
@@ -146,13 +148,15 @@ export function MultiplayerSync() {
       const nextCompOutfit = getCompanionOutfit(p.companionOutfitId).id;
       const existingEmote =
         prev?.activeEmote && prev.activeEmote.expiresAt > now ? prev.activeEmote : null;
+      const nextFishing = parseFishingSnapshot(p.fishing);
 
       const metaChanged =
         !prev ||
         prev.name !== nextName ||
         prev.hasCompanion !== nextHasComp ||
         prev.outfitId !== nextOutfit ||
-        prev.companionOutfitId !== nextCompOutfit;
+        prev.companionOutfitId !== nextCompOutfit ||
+        fishingMetaKey(prev.fishing) !== fishingMetaKey(nextFishing);
 
       remotePlayersMap.set(p.id, {
         id: p.id,
@@ -169,6 +173,7 @@ export function MultiplayerSync() {
         colorIndex: Number(p.colorIndex) || 0,
         lastSeen: now,
         activeEmote: existingEmote,
+        fishing: nextFishing,
       });
 
       if (metaChanged) {
@@ -261,6 +266,8 @@ export function MultiplayerSync() {
             outfit: '',
             compOutfit: '',
             name: '',
+            fishKey: 'off',
+            fishMeta: 'off',
           };
 
           const attachRoomChannel = (room: WorldRoomId) => {
@@ -392,7 +399,9 @@ export function MultiplayerSync() {
               p.hasCompanion !== lastSent.comp ||
               (p.outfitId ?? '') !== lastSent.outfit ||
               (p.companionOutfitId ?? '') !== lastSent.compOutfit ||
-              p.name !== lastSent.name;
+              p.name !== lastSent.name ||
+              fishingMetaKey(p.fishing ?? null) !== lastSent.fishMeta;
+            const fishKey = fishingSyncKey(p.fishing ?? null);
 
             const interval = getAdaptiveBroadcastIntervalMs(s.visibleRemoteIds.length + 1);
             if (!metaChanged && now - lastSent.ts < interval) return;
@@ -400,6 +409,7 @@ export function MultiplayerSync() {
             const moved =
               Math.hypot(p.x - lastSent.x, p.z - lastSent.z) > 0.04 ||
               metaChanged ||
+              fishKey !== lastSent.fishKey ||
               now - lastSent.ts > 4000;
             if (!moved || !roomChannel) return;
 
@@ -412,6 +422,8 @@ export function MultiplayerSync() {
               outfit: p.outfitId ?? '',
               compOutfit: p.companionOutfitId ?? '',
               name: p.name,
+              fishKey,
+              fishMeta: fishingMetaKey(p.fishing ?? null),
             };
             void roomChannel.send({ type: 'broadcast', event: 'pose', payload: p });
           }, 120);
@@ -529,6 +541,8 @@ export function MultiplayerSync() {
       outfit: '',
       compOutfit: '',
       name: '',
+      fishKey: 'off',
+      fishMeta: 'off',
     };
     const poseTimer = window.setInterval(() => {
       sweepExpiredEmotes();
@@ -540,12 +554,15 @@ export function MultiplayerSync() {
         p.hasCompanion !== lastSent.comp ||
         (p.outfitId ?? '') !== lastSent.outfit ||
         (p.companionOutfitId ?? '') !== lastSent.compOutfit ||
-        p.name !== lastSent.name;
+        p.name !== lastSent.name ||
+        fishingMetaKey(p.fishing ?? null) !== lastSent.fishMeta;
+      const fishKey = fishingSyncKey(p.fishing ?? null);
       const interval = getAdaptiveBroadcastIntervalMs(s.visibleRemoteIds.length + 1);
       if (!metaChanged && now - lastSent.ts < interval) return;
       const moved =
         Math.hypot(p.x - lastSent.x, p.z - lastSent.z) > 0.04 ||
         metaChanged ||
+        fishKey !== lastSent.fishKey ||
         now - lastSent.ts > 1800;
       if (!moved) return;
       lastSent = {
@@ -557,6 +574,8 @@ export function MultiplayerSync() {
         outfit: p.outfitId ?? '',
         compOutfit: p.companionOutfitId ?? '',
         name: p.name,
+        fishKey,
+        fishMeta: fishingMetaKey(p.fishing ?? null),
       };
       channel?.postMessage({ type: 'pose', payload: p } satisfies LocalTabMessage);
     }, 120);

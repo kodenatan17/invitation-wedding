@@ -97,6 +97,9 @@ function FishingSession({ pondId, guestName }: { pondId: FishingPondId; guestNam
   const landFish = useCallback(
     (hooked: HookedFish) => {
       const fish: CaughtFish = { ...hooked.fish, pondId, caughtAt: new Date().toISOString() };
+      // Shown to other guests as "🎣 Dapat …!"
+      fishingRuntime.caughtSpeciesId = fish.speciesId;
+      fishingRuntime.caughtGrams = fish.weightGrams;
       const outcome = recordCatch(fish, null);
       const next: CatchResult = { fish, outcome, ranked: hooked.ticket ? 'pending' : 'offline' };
       resultRef.current = next;
@@ -162,6 +165,8 @@ function FishingSession({ pondId, guestName }: { pondId: FishingPondId; guestNam
     castAbortRef.current = ctrl;
     hookedRef.current = null;
     resultRef.current = null;
+    fishingRuntime.caughtSpeciesId = null;
+    fishingRuntime.caughtGrams = 0;
     setResult(null);
     setNotice(null);
     // Re-aim in case the guest walked around the pond between casts

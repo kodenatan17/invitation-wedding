@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DAY_PALETTE } from '../palette';
@@ -14,11 +14,64 @@ const GRIP = new THREE.Vector3(0.08, 0.64, 0.24);
 const WATER_Y = 0.045;
 const LINE_POINTS = 16;
 
-/**
- * Bamboo rod in the guest's hands, the line and a red-white float (pelampung) on the water.
- * Driven entirely by `fishingRuntime`; hidden when nobody is fishing.
- */
+/** One frame of what a fishing guest looks like (local guest or a remote peer) */
+export interface RigFrame {
+  active: boolean;
+  phase: FishingPhase;
+  tension: number;
+  progress: number;
+  pull: number;
+  targetX: number;
+  targetZ: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  fishColor: string;
+}
+
+export function createRigFrame(): RigFrame {
+  return {
+    active: false,
+    phase: 'ready',
+    tension: 0,
+    progress: 0,
+    pull: 0,
+    targetX: 0,
+    targetZ: 0,
+    x: 0,
+    y: 0,
+    z: 0,
+    yaw: 0,
+    fishColor: '#C9CFC4',
+  };
+}
+
+/** The local guest's rod, driven by `fishingRuntime` + `worldRuntime` */
 export function FishingRig() {
+  const read = useCallback((f: RigFrame) => {
+    f.active = fishingRuntime.active;
+    f.phase = fishingRuntime.phase;
+    f.tension = fishingRuntime.tension;
+    f.progress = fishingRuntime.progress;
+    f.pull = fishingRuntime.pull;
+    f.targetX = fishingRuntime.targetX;
+    f.targetZ = fishingRuntime.targetZ;
+    f.x = worldRuntime.playerX;
+    f.y = worldRuntime.playerY;
+    f.z = worldRuntime.playerZ;
+    f.yaw = worldRuntime.playerYaw;
+    f.fishColor = fishingRuntime.fishColor;
+  }, []);
+  return <FishingRigView read={read} />;
+}
+
+/**
+ * Bamboo rod in a guest's hands, the line and a red-white float (pelampung) on the water.
+ * `read` fills the frame each render tick; hidden while the guest is not fishing.
+ */
+export function FishingRigView({ read }: { read: (frame: RigFrame) => void }) {
+  const frame = useMemo(createRigFrame, []);
   const rootRef = useRef<THREE.Group>(null);
   const rodPivotRef = useRef<THREE.Group>(null);
   const tipRef = useRef<THREE.Object3D>(null);
@@ -55,7 +108,8 @@ export function FishingRig() {
   useFrame(() => {
     const root = rootRef.current;
     if (!root) return;
-    const active = fishingRuntime.active;
+    read(frame);
+    const active = frame.active;
     root.visible = active;
     line.visible = false;
     if (!active) {
@@ -66,14 +120,14 @@ export function FishingRig() {
     }
 
     const now = worldRuntime.elapsed;
-    const phase = fishingRuntime.phase;
+    const phase = frame.phase;
     if (phaseRef.current.phase !== phase) phaseRef.current = { phase, since: now };
     const t = now - phaseRef.current.since;
     const calm = reducedMotion.current ? 0.25 : 1;
 
     // Follow the guest
-    root.position.set(worldRuntime.playerX, worldRuntime.playerY, worldRuntime.playerZ);
-    root.rotation.y = worldRuntime.playerYaw;
+    root.position.set(frame.x, frame.y, frame.z);
+    root.rotation.y = frame.yaw;
 
     // Rod pitch above the horizontal
     let pitch = 0.8;
@@ -83,7 +137,7 @@ export function FishingRig() {
     } else if (phase === 'bite') {
       pitch = 0.55 - Math.abs(Math.sin(t * 18)) * 0.08 * calm;
     } else if (phase === 'reeling') {
-      pitch = 0.9 + fishingRuntime.tension * 0.3 - fishingRuntime.pull * 0.18 + Math.sin(now * 14) * 0.03 * fishingRuntime.pull * calm;
+      pitch = 0.9 + frame.tension * 0.3 - frame.pull * 0.18 + Math.sin(now * 14) * 0.03 * frame.pull * calm;
     } else if (phase === 'caught') {
       pitch = 1.25;
     }
@@ -92,8 +146,8 @@ export function FishingRig() {
     root.updateMatrixWorld(true);
     tipRef.current?.getWorldPosition(tip);
 
-    const tx = fishingRuntime.targetX;
-    const tz = fishingRuntime.targetZ;
+    const tx = frame.targetX;
+    const tz = frame.targetZ;
     let showFloat = true;
     let sag = 0.25;
     let showFish = false;
@@ -126,17 +180,17 @@ export function FishingRig() {
         break;
       case 'reeling': {
         // Wind the float from the landing point towards the guest's bank, the fish tugging sideways
-        const bankX = THREE.MathUtils.lerp(tx, worldRuntime.playerX, 0.55);
-        const bankZ = THREE.MathUtils.lerp(tz, worldRuntime.playerZ, 0.55);
-        const p = fishingRuntime.progress;
+        const bankX = THREE.MathUtils.lerp(tx, frame.x, 0.55);
+        const bankZ = THREE.MathUtils.lerp(tz, frame.z, 0.55);
+        const p = frame.progress;
         const px = THREE.MathUtils.lerp(tx, bankX, p);
         const pz = THREE.MathUtils.lerp(tz, bankZ, p);
-        const dx = tx - worldRuntime.playerX;
-        const dz = tz - worldRuntime.playerZ;
+        const dx = tx - frame.x;
+        const dz = tz - frame.z;
         const len = Math.hypot(dx, dz) || 1;
-        const side = Math.sin(now * 7.5) * 0.14 * fishingRuntime.pull * calm;
+        const side = Math.sin(now * 7.5) * 0.14 * frame.pull * calm;
         floatPos.set(px + (-dz / len) * side, WATER_Y - 0.03, pz + (dx / len) * side);
-        sag = 0.4 * (1 - fishingRuntime.tension);
+        sag = 0.4 * (1 - frame.tension);
         break;
       }
       case 'caught': {
@@ -163,7 +217,7 @@ export function FishingRig() {
       fishRef.current.visible = showFish;
       fishRef.current.position.set(floatPos.x, floatPos.y - 0.12, floatPos.z);
       fishRef.current.rotation.z = Math.sin(now * 12) * 0.5 * calm;
-      if (fishMatRef.current) fishMatRef.current.color.set(fishingRuntime.fishColor);
+      if (fishMatRef.current) fishMatRef.current.color.set(frame.fishColor);
     }
 
     // Ripples where the float sits
