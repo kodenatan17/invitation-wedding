@@ -1,5 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { AttendanceStatus, RsvpEntry, WeddingContent } from '@repo/types';
+import type {
+  AttendanceStatus,
+  EventSessionAccess,
+  InvitationTier,
+  ResolvedInvitation,
+  RsvpEntry,
+  WeddingContent,
+} from '@repo/types';
 
 export interface SupabaseEnvConfig {
   url: string;
@@ -133,5 +140,56 @@ export async function fetchWeddingContentFromSupabase(
     };
   } catch {
     return fallback;
+  }
+}
+
+interface ResolvedInvitationRow {
+  wedding_slug: string;
+  slug: string;
+  salutation: string | null;
+  display_name: string;
+  companion_label: string | null;
+  max_guests: number;
+  session_access: EventSessionAccess;
+  tier: InvitationTier;
+}
+
+/**
+ * Safely resolves a personalized invitation token via SECURITY DEFINER RPC.
+ * Uses anon key so only explicitly whitelisted non-sensitive display fields are accessible.
+ * Read-only in Milestone A (open tracking deferred to future milestone).
+ */
+export async function resolveInvitationTokenFromSupabase(
+  rawToken: string | null | undefined,
+): Promise<ResolvedInvitation | null> {
+  if (!rawToken || typeof rawToken !== 'string') return null;
+  const token = rawToken.trim();
+  if (!/^[A-Za-z0-9_-]{22,96}$/.test(token)) return null;
+
+  const url = readEnv('NEXT_PUBLIC_SUPABASE_URL');
+  const anonKey = readEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY');
+  if (!url || !anonKey) return null;
+
+  try {
+    const client = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await client.rpc('resolve_invitation_by_token', {
+      p_token: token,
+    });
+    if (error || !Array.isArray(data) || data.length === 0) return null;
+    const row = data[0] as ResolvedInvitationRow;
+    return {
+      weddingSlug: row.wedding_slug,
+      slug: row.slug,
+      salutation: row.salutation,
+      displayName: row.display_name,
+      companionLabel: row.companion_label,
+      maxGuests: row.max_guests,
+      sessionAccess: row.session_access,
+      tier: row.tier,
+    };
+  } catch {
+    return null;
   }
 }

@@ -8,10 +8,37 @@
     "dev:wedding": "pnpm --filter @repo/wedding dev",
     "dev:cms": "pnpm --filter @repo/cms dev",
     "build": "pnpm --filter @repo/wedding build",
+    "build:cms": "pnpm --filter @repo/cms build",
     "build:all": "pnpm -r build",
-    "lint": "pnpm --filter @repo/wedding lint",
+    "lint": "pnpm --filter @repo/wedding lint && pnpm --filter @repo/cms lint",
+    "lint:wedding": "pnpm --filter @repo/wedding lint",
+    "lint:cms": "pnpm --filter @repo/cms lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter @repo/wedding test",
+    "test": "pnpm --filter @repo/wedding test && pnpm --filter @repo/cms test",
+    "test:wedding": "pnpm --filter @repo/wedding test",
+    "test:cms": "pnpm --filter @repo/cms test",
+    "test:cms:rls": "pnpm --filter @repo/cms test:rls",
+    "test:e2e": "playwright test",
+    "db:start": "supabase start --exclude vector,logflare,studio,mailpit,imgproxy,edge-runtime,pooler",
+    "db:stop": "supabase stop",
+    "db:status": "supabase status",
+    "db:reset": "supabase db reset",
+    "db:seed": "tsx scripts/seed-cms.ts --count=100",
+    "db:seed:5k": "tsx scripts/seed-cms.ts --count=5000 --reset-guests",
     "assets:2d": "python3 scripts/process-2d-assets.py && node scripts/clean-sprites.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@supabase/supabase-js": "^2.49.4",
+    "exceljs": "^4.4.0",
+    "supabase": "^2.22.12",
+    "tsx": "^4.19.4"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "supabase",
+      "esbuild",
+      "sharp"
+    ]
   }
 }
