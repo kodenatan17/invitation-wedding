@@ -15,6 +15,14 @@ dist
 # vercel
 .vercel
 
+# supabase local cli temp
+supabase/.branches
+supabase/.temp
+
+# playwright
+test-results
+playwright-report
+
 # env
 .env
 .env.local

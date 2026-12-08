@@ -9,10 +9,11 @@ const Experience2D = dynamic(() => import('@/features/invitation-2d/Experience2D
   loading: () => null,
 });
 
-const Experience3D = dynamic(() => import('@/features/invitation-3d/Experience3D'), {
-  ssr: false,
-  loading: () => null,
-});
+// The explorable 3D world (Pelataran Pambagya). Three.js is only downloaded when this branch renders.
+const World3D = dynamic(
+  () => import('@/features/world-3d/WorldPreviewClient').then((m) => m.WorldPreviewClient),
+  { ssr: false, loading: () => null },
+);
 
 type GateDecision = 'pending' | '2d-mobile' | '2d-framed' | '3d';
 
@@ -27,9 +28,21 @@ function detectWebGL2(): boolean {
   }
 }
 
+/** Drops `?view=2d` / `?mode=2d` so the 3D world does not bounce straight back to 2D */
+function openWorld3D(setDecision: (d: GateDecision) => void) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('view');
+  url.searchParams.delete('mode');
+  window.history.replaceState(null, '', url);
+  setDecision('3d');
+}
+
 interface DeviceGateProps {
   content: WeddingContent;
   guestName: string;
+  /** Invite code (`?g=` or resolved `?inv=` slug) for the 3D world's RSVP & companion quota */
+  guestCode?: string;
+  maxParam?: string;
 }
 
 /**
@@ -40,10 +53,9 @@ interface DeviceGateProps {
  * only downloaded after that choice, so the default mobile visit stays light.
  * `?mode=2d` / `?mode=3d` override the default; never swaps automatically on resize/rotation.
  */
-export function DeviceGate({ content, guestName }: DeviceGateProps) {
+export function DeviceGate({ content, guestName, guestCode, maxParam }: DeviceGateProps) {
   const [decision, setDecision] = useState<GateDecision>('pending');
   const [hasWebGL2, setHasWebGL2] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
   const decidedRef = useRef(false);
 
   useEffect(() => {
@@ -51,11 +63,10 @@ export function DeviceGate({ content, guestName }: DeviceGateProps) {
     decidedRef.current = true;
 
     const params = new URLSearchParams(window.location.search);
-    const forced = params.get('mode');
+    const forced = (params.get('mode') ?? params.get('view'))?.toLowerCase();
     const mobile = window.matchMedia('(max-width: 767px)').matches;
     const webgl2 = detectWebGL2();
     setHasWebGL2(webgl2);
-    setIsMobile(mobile);
 
     if (forced === '3d' && webgl2) {
       setDecision('3d');
@@ -112,7 +123,7 @@ export function DeviceGate({ content, guestName }: DeviceGateProps) {
       <Experience2D
         content={content}
         guestName={guestName}
-        onSwitchTo3D={hasWebGL2 ? () => setDecision('3d') : undefined}
+        onSwitchTo3D={hasWebGL2 ? () => openWorld3D(setDecision) : undefined}
         switchTo3DLabel="Lihat versi 3D"
       />
     );
@@ -124,17 +135,14 @@ export function DeviceGate({ content, guestName }: DeviceGateProps) {
         content={content}
         guestName={guestName}
         framed
-        onSwitchTo3D={hasWebGL2 ? () => setDecision('3d') : undefined}
+        onSwitchTo3D={hasWebGL2 ? () => openWorld3D(setDecision) : undefined}
         switchTo3DLabel="Buka Mode 3D"
       />
     );
   }
 
+  // The world has its own 2D toggle (framed on desktop, full-screen on mobile)
   return (
-    <Experience3D
-      content={content}
-      guestName={guestName}
-      onSwitchTo2D={() => setDecision(isMobile ? '2d-mobile' : '2d-framed')}
-    />
+    <World3D content={content} guestName={guestName} guestCode={guestCode} maxParam={maxParam} />
   );
 }

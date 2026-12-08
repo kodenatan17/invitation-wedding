@@ -26,7 +26,13 @@ import {
   Volume2,
   VolumeX,
   X,
+  Camera,
+  Images,
+  Fish,
+  BookOpen,
 } from 'lucide-react';
+import { useFishingStore } from './fishing/fishingStore';
+import { pondIdFromInteractable } from './fishing/ponds';
 import { DAY_PALETTE, NIGHT_PALETTE, WORLD_ROOMS } from './palette';
 import {
   EMOTE_COOLDOWN_MS,
@@ -67,6 +73,13 @@ export function WorldHUD({ guestName, containerRef, onSwitchTo2D }: WorldHUDProp
   const openDialogue = useWorldStore((s) => s.openDialogue);
   const advanceDialogue = useWorldStore((s) => s.advanceDialogue);
   const closeDialogue = useWorldStore((s) => s.closeDialogue);
+  const setPhotoBoothOpen = useWorldStore((s) => s.setPhotoBoothOpen);
+  const setPhotoAlbumOpen = useWorldStore((s) => s.setPhotoAlbumOpen);
+  const boardPhotoCount = useWorldStore((s) => s.boardPhotos.length);
+  const fishingPondId = useFishingStore((s) => s.pondId);
+  const startFishing = useFishingStore((s) => s.startFishing);
+  const openFishingBook = useFishingStore((s) => s.openBook);
+  const dialoguePondId = dialogue ? pondIdFromInteractable(dialogue.interactable.id) : null;
   const isTouchDevice = useWorldStore((s) => s.isTouchDevice);
   const localWishes = useWorldStore((s) => s.localWishes);
   const addLocalWish = useWorldStore((s) => s.addLocalWish);
@@ -334,7 +347,9 @@ export function WorldHUD({ guestName, containerRef, onSwitchTo2D }: WorldHUDProp
                     : ''}
                   {mpTransport === 'supabase'
                     ? 'Terhubung via Supabase Realtime.'
-                    : 'Preview lokal antar-tab browser (buka 2 window untuk uji live).'}
+                    : mpTransport === 'simulated'
+                      ? 'Simulasi tamu (?simPlayers).'
+                      : 'Mode lokal: hanya tab di browser ini yang saling terlihat. Tamu di browser/perangkat lain tidak akan bertemu sampai Supabase Realtime dikonfigurasi.'}
                 </p>
                 {mpStatus === 'connected' ? (
                   <p className="mt-1 text-[10px] leading-snug opacity-85" style={{ color: mutedText }}>
@@ -849,6 +864,56 @@ export function WorldHUD({ guestName, containerRef, onSwitchTo2D }: WorldHUDProp
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                  {dialogue.interactable.id === 'couple-pelaminan' ? (
+                    <button
+                      type="button"
+                      onClick={() => setPhotoBoothOpen(true)}
+                      className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-transform active:scale-95"
+                      style={{ borderColor: panelStyle.borderColor }}
+                    >
+                      <Camera className="h-3 w-3" style={{ color: accentColor }} />
+                      Foto Bersama
+                    </button>
+                  ) : null}
+                  {dialoguePondId ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeDialogue();
+                          startFishing(dialoguePondId);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-transform active:scale-95"
+                        style={{ borderColor: panelStyle.borderColor }}
+                      >
+                        <Fish className="h-3 w-3" style={{ color: accentColor }} />
+                        Mulai Memancing
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeDialogue();
+                          openFishingBook('collection');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-transform active:scale-95"
+                        style={{ borderColor: panelStyle.borderColor }}
+                      >
+                        <BookOpen className="h-3 w-3" style={{ color: accentColor }} />
+                        Koleksi &amp; Peringkat
+                      </button>
+                    </>
+                  ) : null}
+                  {dialogue.interactable.id === 'photo-board' ? (
+                    <button
+                      type="button"
+                      onClick={() => setPhotoAlbumOpen(true)}
+                      className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-transform active:scale-95"
+                      style={{ borderColor: panelStyle.borderColor }}
+                    >
+                      <Images className="h-3 w-3" style={{ color: accentColor }} />
+                      Buka Album ({boardPhotoCount})
+                    </button>
+                  ) : null}
                   {dialogue.interactable.id === 'npc-bagas' ||
                   dialogue.interactable.id === 'npc-sekar' ? (
                     <button
@@ -941,7 +1006,7 @@ export function WorldHUD({ guestName, containerRef, onSwitchTo2D }: WorldHUDProp
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
-          ) : nearby ? (
+          ) : nearby && !fishingPondId ? (
             <button
               type="button"
               onClick={() => openDialogue(nearby)}
@@ -956,6 +1021,8 @@ export function WorldHUD({ guestName, containerRef, onSwitchTo2D }: WorldHUDProp
                 <DoorOpen className="h-3.5 w-3.5" />
               ) : nearby.kind === 'wishing-tree' ? (
                 <Sparkles className="h-3.5 w-3.5" />
+              ) : pondIdFromInteractable(nearby.id) ? (
+                <Fish className="h-3.5 w-3.5" />
               ) : (
                 <MessageCircle className="h-3.5 w-3.5" />
               )}

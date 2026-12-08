@@ -14,6 +14,8 @@ import { FloralArrangement } from '../components/FloralArrangement';
 import { Lantern } from '../components/Lantern';
 import { MiniatureTree } from '../components/MiniatureTree';
 import { ReceptionistNPC } from '../components/ReceptionistNPC';
+import { FishingPond } from '../fishing/FishingPond';
+import { ROUND_FISHING_PONDS, pondInteractableId } from '../fishing/ponds';
 
 interface TamanRembugRoomProps {
   detailedTiles?: boolean;
@@ -341,8 +343,19 @@ export function TamanRembugRoom({ detailedTiles = true }: TamanRembugRoomProps) 
           TRANQUIL LOTUS & ANIMATED KOI FISH POND
          ================================================================= */}
       <group>
-        {/* Pond stone basin bed */}
-        <mesh position={[0.15, 0.022, -0.85]} scale={[3.45, 1, 1.95]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        {/* Pond stone basin bed (click to fish in the koi pond) */}
+        <mesh
+          position={[0.15, 0.022, -0.85]}
+          scale={[3.45, 1, 1.95]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          receiveShadow
+          onClick={(e) => {
+            e.stopPropagation();
+            openById(pondInteractableId('kolam-koi'));
+          }}
+          onPointerOver={cursorOn}
+          onPointerOut={cursorOff}
+        >
           <circleGeometry args={[1, 32]} />
           <meshStandardMaterial
             ref={pondMatRef}
@@ -654,15 +667,24 @@ export function TamanRembugRoom({ detailedTiles = true }: TamanRembugRoomProps) 
         lightDistance={7.5}
       />
 
-      <FloralArrangement variant="bed" position={[-4.2, 0, 2.1]} scale={1.3} seed={531} />
-      <FloralArrangement variant="bed" position={[4.5, 0, 0.8]} scale={1.25} withMaroonAccent seed={532} />
+      <FloralArrangement variant="bed" position={[3.2, 0, 6.3]} scale={1.15} withMaroonAccent seed={532} />
       <FloralArrangement variant="bed" position={[2.2, 0.06, -5.6]} scale={1.3} seed={533} />
       <FloralArrangement variant="bed" position={[-1.6, 0, 6.2]} scale={1.3} withMaroonAccent seed={534} />
 
       <MiniatureTree position={[-6.4, 0, 5.6]} scale={1.22} variant="canopy" seed={541} />
       <MiniatureTree position={[6.4, 0, 5.9]} scale={1.06} variant="kamboja" seed={542} />
-      <MiniatureTree position={[6.4, 0, -1.8]} scale={1.08} variant="kamboja" seed={543} />
+      <MiniatureTree position={[6.6, 0, -2.6]} scale={1.08} variant="kamboja" seed={543} />
       <MiniatureTree position={[-0.9, 0.04, -5.6]} scale={1.05} variant="canopy" seed={544} />
+
+      {/* Two fishing ponds — Sendang Tirta (SW) & Sendang Kencana (E) */}
+      {ROUND_FISHING_PONDS.map((pond, i) => (
+        <FishingPond
+          key={pond.id}
+          pond={pond}
+          seed={i * 3 + 1}
+          onInteract={() => openById(pondInteractableId(pond.id))}
+        />
+      ))}
 
       {/* Friendly Host NPC — Pak Wiryo */}
       <ReceptionistNPC

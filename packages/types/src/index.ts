@@ -190,3 +190,5 @@ export interface Theme2DAssetManifest {
     melatiR: string;
   };
 }
+
+export * from './cms';

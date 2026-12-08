@@ -1,4 +1,5 @@
 import type { WorldRoomId } from './palette';
+import type { RemoteFishingSnapshot } from './fishing/remote';
 
 export const MAX_ONLINE_PLAYERS = 15;
 export const DEFAULT_WEDDING_CHANNEL = 'ferry-nurul';
@@ -174,6 +175,24 @@ export function computeEmotePose(
 export type MultiplayerStatus = 'connecting' | 'connected' | 'full' | 'solo' | 'offline';
 export type MultiplayerTransportKind = 'supabase' | 'local-tabs' | 'simulated';
 
+/** Re-announce presence this often so Safari background-tab throttling never drops a guest */
+export const PRESENCE_HEARTBEAT_MS = 25_000;
+
+/**
+ * Which transport the world uses. Supabase Realtime is the only one that connects different
+ * browsers and devices; `local-tabs` (BroadcastChannel) only links tabs of the same browser, so
+ * a Chrome guest and a Safari guest never meet in that mode.
+ * NEXT_PUBLIC_* values are inlined at build time: changing them on Vercel needs a redeploy.
+ */
+export function resolveTransport(
+  env: { supabaseUrl?: string; supabaseAnonKey?: string },
+  simulatedPlayers: number,
+): MultiplayerTransportKind {
+  if (simulatedPlayers > 0) return 'simulated';
+  if (env.supabaseUrl?.trim() && env.supabaseAnonKey?.trim()) return 'supabase';
+  return 'local-tabs';
+}
+
 export interface LobbyPresenceEntry {
   id: string;
   name: string;
@@ -198,6 +217,8 @@ export interface RemotePlayerState {
   colorIndex: number;
   lastSeen: number;
   activeEmote: ActiveEmoteState | null;
+  /** What the peer is doing at a fishing pond (null when not fishing) */
+  fishing: RemoteFishingSnapshot | null;
 }
 
 export interface LobbySlotDecision {
@@ -338,6 +359,7 @@ export interface BroadcastPosePayload {
   companionOutfitId?: string;
   colorIndex: number;
   joinedAt: number;
+  fishing?: RemoteFishingSnapshot | null;
 }
 
 export interface BroadcastEmotePayload {

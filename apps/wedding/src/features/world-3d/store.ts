@@ -25,6 +25,8 @@ import {
   type SuggestionRecord,
 } from './perfAdvisor';
 import type { GuestConfirmationRecord, GuestInviteProfile } from './guest-invite';
+import type { PhotoBoardEntry } from '@/lib/photo-board';
+import { fetchBoardPhotos } from './photo-booth/boardClient';
 import {
   EMOTE_COOLDOWN_MS,
   EMOTE_DURATION_MS,
@@ -151,6 +153,12 @@ interface WorldStoreState {
   guestInvite: GuestInviteProfile | null;
   guestConfirmation: GuestConfirmationRecord | null;
   confirmModalOpen: boolean;
+  /** Photo Booth with the couple (opened from the Ferry & Nurul dialogue) */
+  photoBoothOpen: boolean;
+  /** Papan Kenangan: photos guests pinned, newest first */
+  boardPhotos: PhotoBoardEntry[];
+  boardStatus: 'idle' | 'loading' | 'ready' | 'error';
+  photoAlbumOpen: boolean;
 
   // Phase 1 — Realtime Multiplayer (max 15 concurrent online players)
   multiplayerStatus: MultiplayerStatus;
@@ -198,6 +206,10 @@ interface WorldStoreState {
   setGuestInvite: (invite: GuestInviteProfile) => void;
   setGuestConfirmation: (record: GuestConfirmationRecord | null) => void;
   setConfirmModalOpen: (open: boolean) => void;
+  setPhotoBoothOpen: (open: boolean) => void;
+  setPhotoAlbumOpen: (open: boolean) => void;
+  loadBoardPhotos: (force?: boolean) => Promise<void>;
+  addBoardPhoto: (entry: PhotoBoardEntry) => void;
 
   setMultiplayerSnapshot: (patch: {
     status?: MultiplayerStatus;
@@ -263,6 +275,10 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
   guestInvite: null,
   guestConfirmation: null,
   confirmModalOpen: false,
+  photoBoothOpen: false,
+  boardPhotos: [],
+  boardStatus: 'idle',
+  photoAlbumOpen: false,
 
   multiplayerStatus: 'connecting',
   multiplayerTransport: 'local-tabs',
@@ -437,6 +453,25 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
   setGuestInvite: (guestInvite) => set({ guestInvite }),
   setGuestConfirmation: (guestConfirmation) => set({ guestConfirmation }),
   setConfirmModalOpen: (confirmModalOpen) => set({ confirmModalOpen }),
+  setPhotoBoothOpen: (photoBoothOpen) =>
+    set(photoBoothOpen ? { photoBoothOpen, activeDialogue: null } : { photoBoothOpen }),
+  setPhotoAlbumOpen: (photoAlbumOpen) =>
+    set(photoAlbumOpen ? { photoAlbumOpen, activeDialogue: null } : { photoAlbumOpen }),
+  loadBoardPhotos: async (force = false) => {
+    const status = get().boardStatus;
+    if (status === 'loading' || (status === 'ready' && !force)) return;
+    set({ boardStatus: 'loading' });
+    try {
+      const boardPhotos = await fetchBoardPhotos();
+      set({ boardPhotos, boardStatus: 'ready' });
+    } catch {
+      set({ boardStatus: 'error' });
+    }
+  },
+  addBoardPhoto: (entry) =>
+    set((s) => ({
+      boardPhotos: [entry, ...s.boardPhotos.filter((p) => p.id !== entry.id)].slice(0, 24),
+    })),
 
   setMultiplayerSnapshot: (patch) =>
     set((s) => ({

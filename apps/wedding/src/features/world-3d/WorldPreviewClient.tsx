@@ -22,6 +22,11 @@ import {
   worldRuntime,
 } from './store';
 import { WorldHUD } from './WorldHUD';
+import { detectSafari } from './browser';
+import { PhotoBoothModal } from './photo-booth/PhotoBoothModal';
+import { PhotoAlbumModal } from './photo-booth/PhotoAlbumModal';
+import { FishingPanel } from './fishing/FishingPanel';
+import { FishingBook } from './fishing/FishingBook';
 import { MultiplayerSync } from './components/MultiplayerSync';
 import {
   loadGuestConfirmationLocal,
@@ -82,10 +87,10 @@ class WebGLErrorBoundary extends Component<{ children: ReactNode }, BoundaryStat
             diorama interaktif Pelataran Pambagya.
           </p>
           <Link
-            href="/"
+            href="/?view=2d"
             className="mt-2 rounded-full bg-[#7E573B] px-5 py-2 text-xs font-semibold text-[#FAF2E6]"
           >
-            Kembali ke Undangan
+            Buka Undangan 2D
           </Link>
         </div>
       );
@@ -183,7 +188,9 @@ export function WorldPreviewClient({
     const savedQuality = loadQualityPreference();
     if (savedQuality) {
       store.setQuality(savedQuality, { manual: true });
-    } else if (window.innerWidth < 640) {
+    } else if (window.innerWidth < 640 || detectSafari()) {
+      // Small screens and Safari (WebGL on Metal is much slower with heavy post-processing)
+      // start on "Sedang"; the guest can still pick "Tinggi" in the quality menu.
       store.setQuality('medium');
     }
 
@@ -261,10 +268,10 @@ export function WorldPreviewClient({
           Aktifkan WebGL di browser Anda untuk menjelajahi dunia 3D Pelataran Pambagya.
         </p>
         <Link
-          href="/"
+          href="/?view=2d"
           className="mt-2 rounded-full bg-[#7E573B] px-5 py-2 text-xs font-semibold text-[#FAF2E6]"
         >
-          Buka Undangan Utama
+          Buka Undangan 2D
         </Link>
       </div>
     );
@@ -288,6 +295,10 @@ export function WorldPreviewClient({
         containerRef={containerRef}
         onSwitchTo2D={() => switchView('2d')}
       />
+      <PhotoBoothModal content={content} guestName={resolvedName} />
+      <PhotoAlbumModal />
+      <FishingPanel guestName={resolvedName} />
+      <FishingBook />
     </div>
   );
 }

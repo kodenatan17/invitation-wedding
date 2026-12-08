@@ -14,6 +14,8 @@ import { FloralArrangement } from '../components/FloralArrangement';
 import { TraditionalUmbrella } from '../components/TraditionalUmbrella';
 import { Lantern } from '../components/Lantern';
 import { MiniatureTree } from '../components/MiniatureTree';
+import { BrideHead, GroomHead } from '../components/CoupleFigures';
+import { PhotoBoard } from '../components/PhotoBoard';
 
 interface PendopoAgungRoomProps {
   detailedTiles?: boolean;
@@ -170,65 +172,7 @@ function RoyalCoupleOnPelaminan({ position }: { position: [number, number, numbe
           <capsuleGeometry args={[0.05, 0.18, 6, 8]} />
           <meshStandardMaterial color={DAY_PALETTE.blushPink} roughness={0.72} />
         </mesh>
-        {/* Chibi Bride Head + Paes + 5 Golden Cunduk Mentul + Long Ronce Melati */}
-        <group position={[0, 0.74, 0]}>
-          <mesh castShadow>
-            <sphereGeometry args={[0.238, 18, 16]} />
-            <meshStandardMaterial color="#F2CDB3" roughness={0.7} />
-          </mesh>
-          <mesh position={[0, 0.068, -0.068]} castShadow>
-            <sphereGeometry args={[0.252, 16, 14]} />
-            <meshStandardMaterial color="#241B17" roughness={0.72} />
-          </mesh>
-          {/* Konde bun */}
-          <mesh position={[0, 0, -0.25]} scale={[1.32, 0.9, 0.85]} castShadow>
-            <sphereGeometry args={[0.13, 12, 10]} />
-            <meshStandardMaterial color="#241B17" roughness={0.72} />
-          </mesh>
-          {/* Iconic 5 Javanese golden Cunduk Mentul sunburst ornaments! */}
-          {[-0.62, -0.31, 0, 0.31, 0.62].map((ang, i) => (
-            <group key={i} rotation={[0, 0, ang]} position={[0, 0.06, -0.04]}>
-              <mesh position={[0, 0.29, 0]}>
-                <cylinderGeometry args={[0.006, 0.006, 0.16, 4]} />
-                <meshStandardMaterial color={DAY_PALETTE.goldBright} metalness={0.85} roughness={0.2} />
-              </mesh>
-              <mesh position={[0, 0.37, 0]}>
-                <octahedronGeometry args={[0.036, 0]} />
-                <meshStandardMaterial
-                  color={NIGHT_PALETTE.lanternWarm}
-                  emissive={NIGHT_PALETTE.lanternGold}
-                  emissiveIntensity={0.4}
-                  metalness={0.85}
-                  roughness={0.2}
-                />
-              </mesh>
-            </group>
-          ))}
-          {/* Long cascading ivory Ronce Melati beside right cheek */}
-          {[0, 1, 2, 3, 4, 5, 6].map((k) => (
-            <mesh key={k} position={[-0.2, 0.02 - k * 0.072, 0.04]}>
-              <sphereGeometry args={[0.028, 6, 6]} />
-              <meshStandardMaterial color="#FFF9EE" roughness={0.5} />
-            </mesh>
-          ))}
-          {/* Soft eyes, cheeks, smile */}
-          {[-0.078, 0.078].map((ex) => (
-            <mesh key={ex} position={[ex, 0.015, 0.21]}>
-              <sphereGeometry args={[0.026, 8, 8]} />
-              <meshStandardMaterial color="#241813" roughness={0.2} />
-            </mesh>
-          ))}
-          {[-0.128, 0.128].map((cx) => (
-            <mesh key={cx} position={[cx, -0.04, 0.19]} scale={[1.2, 0.7, 0.4]}>
-              <sphereGeometry args={[0.034, 8, 8]} />
-              <meshStandardMaterial color="#E7A39A" roughness={0.88} />
-            </mesh>
-          ))}
-          <mesh position={[0, -0.064, 0.218]} rotation={[0.1, 0, Math.PI]}>
-            <torusGeometry args={[0.034, 0.008, 6, 10, Math.PI]} />
-            <meshStandardMaterial color="#8A5448" roughness={0.6} />
-          </mesh>
-        </group>
+        <BrideHead position={[0, 0.74, 0]} />
       </group>
 
       {/* ================= GROOM — MAS FERRY (Seated Right) ================= */}
@@ -275,45 +219,7 @@ function RoyalCoupleOnPelaminan({ position }: { position: [number, number, numbe
           <capsuleGeometry args={[0.054, 0.18, 6, 8]} />
           <meshStandardMaterial color={DAY_PALETTE.ivory} roughness={0.74} />
         </mesh>
-        {/* Chibi Groom Head + Blangkon */}
-        <group position={[0, 0.78, 0]}>
-          <mesh castShadow>
-            <sphereGeometry args={[0.242, 18, 16]} />
-            <meshStandardMaterial color="#F2CDB3" roughness={0.7} />
-          </mesh>
-          <mesh position={[0, 0.075, -0.01]} castShadow>
-            <sphereGeometry args={[0.256, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
-            <meshStandardMaterial map={textures.batikParang} roughness={0.76} />
-          </mesh>
-          <mesh position={[0, 0.085, 0.005]} rotation={[Math.PI / 2 + 0.1, 0, 0]} castShadow>
-            <torusGeometry args={[0.238, 0.032, 8, 20]} />
-            <meshStandardMaterial map={textures.batikParang} roughness={0.75} />
-          </mesh>
-          <mesh position={[0, 0.105, 0.25]}>
-            <octahedronGeometry args={[0.028, 0]} />
-            <meshStandardMaterial color={DAY_PALETTE.goldBright} roughness={0.24} metalness={0.84} />
-          </mesh>
-          <mesh position={[0, -0.01, -0.245]} castShadow>
-            <sphereGeometry args={[0.086, 10, 10]} />
-            <meshStandardMaterial map={textures.batikParang} roughness={0.76} />
-          </mesh>
-          {[-0.08, 0.08].map((ex) => (
-            <mesh key={ex} position={[ex, 0.015, 0.212]}>
-              <sphereGeometry args={[0.026, 8, 8]} />
-              <meshStandardMaterial color="#241813" roughness={0.2} />
-            </mesh>
-          ))}
-          {[-0.13, 0.13].map((cx) => (
-            <mesh key={cx} position={[cx, -0.04, 0.192]} scale={[1.2, 0.7, 0.4]}>
-              <sphereGeometry args={[0.034, 8, 8]} />
-              <meshStandardMaterial color="#E7A39A" roughness={0.88} />
-            </mesh>
-          ))}
-          <mesh position={[0, -0.065, 0.222]} rotation={[0.1, 0, Math.PI]}>
-            <torusGeometry args={[0.036, 0.008, 6, 10, Math.PI]} />
-            <meshStandardMaterial color="#8A5448" roughness={0.6} />
-          </mesh>
-        </group>
+        <GroomHead position={[0, 0.78, 0]} />
       </group>
 
       {isNearby ? (
@@ -750,6 +656,9 @@ export function PendopoAgungRoom({ detailedTiles = true }: PendopoAgungRoomProps
       <FloralArrangement variant="pot" position={[2.15, floorY, 5.5]} scale={0.95} withMaroonAccent seed={432} />
       <Lantern position={[-6.4, floorY, 6.2]} variant="post" />
       <Lantern position={[6.4, floorY, 6.2]} variant="post" />
+
+      {/* Papan Kenangan: Photo Booth photos pinned by guests */}
+      <PhotoBoard position={[4.7, floorY, 5.75]} />
       <Lantern position={[-6.4, floorY, -3.2]} variant="post" />
       <Lantern position={[6.4, floorY, -3.2]} variant="post" />
 
