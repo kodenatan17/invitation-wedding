@@ -6,6 +6,8 @@ import { DeviceGate } from '@/features/experience/DeviceGate';
 interface HomePageProps {
   searchParams: Promise<{
     to?: string | string[];
+    g?: string | string[];
+    max?: string | string[];
     inv?: string | string[];
   }>;
 }
@@ -14,7 +16,10 @@ function firstParam(val: string | string[] | undefined): string | undefined {
   return Array.isArray(val) ? val[0] : val;
 }
 
-/** `?inv=<token>` resolves a CMS invitation (salutation + display name); `?to=` stays a plain name */
+/**
+ * Desktop/tablet open the 3D world directly; mobile opens 2D (3D on request).
+ * Without `?to=` / `?g=` / `?inv=` the guest is "Tamu Undangan" (DEFAULT_GUEST_NAME).
+ */
 export default async function HomePage({ searchParams }: HomePageProps) {
   const params = await searchParams;
   const invToken = firstParam(params.inv);
@@ -32,6 +37,17 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         : resolved.displayName;
     guestName = parseGuestName(full);
   }
+  const guestCode = firstParam(params.g) ?? resolved?.slug;
+  const maxParam =
+    firstParam(params.max) ??
+    (resolved ? String(Math.max(1, Math.min(5, resolved.maxGuests))) : undefined);
 
-  return <DeviceGate content={content} guestName={guestName} />;
+  return (
+    <DeviceGate
+      content={content}
+      guestName={guestName}
+      guestCode={guestCode}
+      maxParam={maxParam}
+    />
+  );
 }

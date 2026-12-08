@@ -82,10 +82,10 @@ class WebGLErrorBoundary extends Component<{ children: ReactNode }, BoundaryStat
             diorama interaktif Pelataran Pambagya.
           </p>
           <Link
-            href="/"
+            href="/?view=2d"
             className="mt-2 rounded-full bg-[#7E573B] px-5 py-2 text-xs font-semibold text-[#FAF2E6]"
           >
-            Kembali ke Undangan
+            Buka Undangan 2D
           </Link>
         </div>
       );
@@ -261,10 +261,10 @@ export function WorldPreviewClient({
           Aktifkan WebGL di browser Anda untuk menjelajahi dunia 3D Pelataran Pambagya.
         </p>
         <Link
-          href="/"
+          href="/?view=2d"
           className="mt-2 rounded-full bg-[#7E573B] px-5 py-2 text-xs font-semibold text-[#FAF2E6]"
         >
-          Buka Undangan Utama
+          Buka Undangan 2D
         </Link>
       </div>
     );
