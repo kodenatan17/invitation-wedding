@@ -489,7 +489,7 @@ export const INTERACTABLES_BY_ROOM: Record<WorldRoomId, InteractableDefinition[]
         'Monggo pinarak, silakan santai di Taman Rembug! Cicipi hangatnya wedang jahe dan jajanan pasar di sudut taman ini.',
         'Cobalah berjalan menyeberangi jembatan kayu di atas kolam koi menuju Pohon Harapan di sudut timur laut.',
         'Di malam hari (Ratri Kencana), lampu gantung taman dan lentera doa di Pohon Harapan menyala indah bersama kunang-kunang.',
-        'Suka memancing? Ada dua kolam pancing: Sendang Tirta di barat daya dan Sendang Kencana di timur. Kumpulkan 15 jenis ikan dan rebut Tangkapan Terbesar!',
+        'Suka memancing? Pancing di Kolam Koi dari jembatan, atau di Sendang Tirta (barat daya) dan Sendang Kencana (timur). Kumpulkan 15 jenis ikan dan rebut Tangkapan Terbesar!',
       ],
     },
     ...FISHING_PONDS.map(
@@ -502,7 +502,9 @@ export const INTERACTABLES_BY_ROOM: Record<WorldRoomId, InteractableDefinition[]
         position: [pond.x, 0.06, pond.z],
         radius: pond.interactRadius,
         lines: [
-          `${pond.name}: lempar kail, tunggu pelampung bergetar, lalu tarik-menarik dengan ikan sampai tertangkap.`,
+          pond.kind === 'koi'
+            ? 'Kolam Koi utama: memancing dari atas jembatan lengkung (kail dilempar ke sisi yang Anda hadapi) atau dari tepian kolam.'
+            : `${pond.name}: lempar kail, tunggu pelampung bergetar, lalu tarik-menarik dengan ikan sampai tertangkap.`,
           'Tahan TARIK untuk menggulung, lepaskan saat senar terlalu tegang agar tidak putus. Jenis, berat, dan kelangkaan ikan selalu acak.',
         ],
       }),

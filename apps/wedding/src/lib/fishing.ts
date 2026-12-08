@@ -74,7 +74,7 @@ export function getSpecies(id: string): FishSpecies | null {
   return FISH_SPECIES.find((s) => s.id === id) ?? null;
 }
 
-export type FishingPondId = 'sendang-tirta' | 'sendang-kencana';
+export type FishingPondId = 'sendang-tirta' | 'sendang-kencana' | 'kolam-koi';
 
 export interface FishingPondRules {
   id: FishingPondId;
@@ -97,10 +97,16 @@ export const FISHING_POND_RULES: Record<FishingPondId, FishingPondRules> = {
     rareBoost: 1.5,
     blurb: 'Kolam dalam yang tenang — ikan langka lebih sering muncul.',
   },
+  'kolam-koi': {
+    id: 'kolam-koi',
+    name: 'Kolam Koi',
+    rareBoost: 1.2,
+    blurb: 'Kolam utama berjembatan — memancing dari jembatan atau tepian.',
+  },
 };
 
 export function isFishingPondId(v: unknown): v is FishingPondId {
-  return v === 'sendang-tirta' || v === 'sendang-kencana';
+  return v === 'sendang-tirta' || v === 'sendang-kencana' || v === 'kolam-koi';
 }
 
 export interface RolledFish {

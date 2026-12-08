@@ -19,9 +19,24 @@ import {
 import { findNearestInteractable, resolvePlayerCollision } from '../collision';
 import { INTERACTABLES_BY_ROOM } from '../palette';
 import { castLine, createFishingState, setHook, stepFishing, type FishingState } from './engine';
-import { castTarget, FISHING_PONDS, pondIdFromInteractable, pondInteractableId } from './ponds';
-import { encodeLocalFishing, fishingMetaKey, fishingSyncKey, parseFishingSnapshot } from './remote';
+import {
+  castTarget,
+  FISHING_PONDS,
+  getPondPlacement,
+  isOpenWater,
+  pondIdFromInteractable,
+  pondInteractableId,
+  ROUND_FISHING_PONDS,
+} from './ponds';
+import {
+  encodeLocalFishing,
+  fishingMetaKey,
+  fishingSyncKey,
+  parseFishingSnapshot,
+  yawTowards,
+} from './remote';
 import { fishingRuntime, resetFishingRuntime } from './runtime';
+import { getGroundHeight } from '../collision';
 
 /** Small deterministic PRNG (mulberry32) */
 function seeded(seed: number): Rng {
@@ -219,7 +234,7 @@ describe('Taman Rembug fishing ponds', () => {
   });
 
   it('keeps guests out of the water but lets them fish from the bank', () => {
-    for (const pond of FISHING_PONDS) {
+    for (const pond of ROUND_FISHING_PONDS) {
       const inWater = resolvePlayerCollision(pond.x, pond.z + 0.1, 'taman-rembug');
       expect(Math.hypot(inWater.x - pond.x, inWater.z - pond.z)).toBeGreaterThan(pond.radius);
 
@@ -237,7 +252,7 @@ describe('Taman Rembug fishing ponds', () => {
   });
 
   it('lands the float inside the water', () => {
-    for (const pond of FISHING_PONDS) {
+    for (const pond of ROUND_FISHING_PONDS) {
       const t = castTarget(pond, pond.x + pond.radius + 0.5, pond.z);
       expect(Math.hypot(t.x - pond.x, t.z - pond.z)).toBeLessThan(pond.radius * 0.6);
     }
@@ -245,7 +260,7 @@ describe('Taman Rembug fishing ponds', () => {
 
   it('does not overlap the koi pond, gazebo or the west gate path', () => {
     const koi = { x: 0.15, z: -0.85, rx: 3.45 + 0.3, rz: 1.95 + 0.3 };
-    for (const pond of FISHING_PONDS) {
+    for (const pond of ROUND_FISHING_PONDS) {
       // nearest point of the fishing pond to the koi ellipse centre must stay outside the koi ellipse
       const dx = koi.x - pond.x;
       const dz = koi.z - pond.z;
@@ -257,6 +272,52 @@ describe('Taman Rembug fishing ponds', () => {
     // The walk in from the west gate (z ≈ -0.4) stays clear
     const spawn = resolvePlayerCollision(-5.8, -0.4, 'taman-rembug');
     expect(spawn).toEqual({ x: -5.8, z: -0.4 });
+  });
+});
+
+describe('fishing in the koi pond (bridge & bank)', () => {
+  const koi = getPondPlacement('kolam-koi');
+
+  it('is offered on the arched bridge', () => {
+    for (const z of [-2.2, -0.85, 0.6]) {
+      const at = resolvePlayerCollision(0, z, 'taman-rembug');
+      expect(getGroundHeight(at.x, at.z, 'taman-rembug')).toBeGreaterThan(0.06);
+      expect(findNearestInteractable(at.x, at.z, 'taman-rembug')?.id).toBe(pondInteractableId('kolam-koi'));
+    }
+  });
+
+  it('casts over the rail into open water on the side the guest faces', () => {
+    const east = castTarget(koi, 0, -0.85, Math.PI / 2);
+    const west = castTarget(koi, 0, -0.85, -Math.PI / 2);
+    expect(east.x).toBeGreaterThan(koi.bridgeHalfWidth);
+    expect(west.x).toBeLessThan(-koi.bridgeHalfWidth);
+    expect(isOpenWater(koi, east.x, east.z)).toBe(true);
+    expect(isOpenWater(koi, west.x, west.z)).toBe(true);
+    // Looking along the bridge: still lands in water, never on the planks
+    for (const yaw of [0, Math.PI]) {
+      for (const z of [-2.9, -0.85, 1.2]) {
+        const t = castTarget(koi, 0.3, z, yaw);
+        expect(isOpenWater(koi, t.x, t.z)).toBe(true);
+      }
+    }
+  });
+
+  it('casts into open water from any reachable bank spot', () => {
+    let tried = 0;
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2;
+      const want = { x: koi.x + Math.cos(a) * (koi.radius + 0.5), z: koi.z + Math.sin(a) * (koi.radiusZ + 0.5) };
+      const at = resolvePlayerCollision(want.x, want.z, 'taman-rembug');
+      if (findNearestInteractable(at.x, at.z, 'taman-rembug')?.id !== pondInteractableId('kolam-koi')) continue;
+      tried++;
+      const t = castTarget(koi, at.x, at.z, yawTowards(at.x, at.z, koi.x, koi.z));
+      expect(isOpenWater(koi, t.x, t.z)).toBe(true);
+    }
+    expect(tried).toBeGreaterThanOrEqual(4);
+  });
+
+  it('accepts koi-pond catches on the server rules', () => {
+    expect(isPlausibleFish(rollFish(seeded(5), 'kolam-koi'))).toBe(true);
   });
 });
 

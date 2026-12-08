@@ -11,7 +11,7 @@ create table if not exists public.fishing_catches (
   species_id text not null check (char_length(species_id) <= 32),
   rarity text not null check (rarity in ('biasa', 'tidak-biasa', 'langka', 'epik', 'legendaris')),
   weight_grams integer not null check (weight_grams between 1 and 100000),
-  pond_id text not null check (pond_id in ('sendang-tirta', 'sendang-kencana')),
+  pond_id text not null check (pond_id in ('sendang-tirta', 'sendang-kencana', 'kolam-koi')),
   is_hidden boolean not null default false,
   created_at timestamptz not null default now()
 );

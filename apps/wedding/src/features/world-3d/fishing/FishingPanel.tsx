@@ -77,7 +77,7 @@ function FishingSession({ pondId, guestName }: { pondId: FishingPondId; guestNam
 
   // Aim the float and hand the scene the pond geometry
   useEffect(() => {
-    const target = castTarget(pond, worldRuntime.playerX, worldRuntime.playerZ);
+    const target = castTarget(pond, worldRuntime.playerX, worldRuntime.playerZ, worldRuntime.playerYaw);
     fishingRuntime.active = true;
     fishingRuntime.targetX = target.x;
     fishingRuntime.targetZ = target.z;
@@ -170,7 +170,7 @@ function FishingSession({ pondId, guestName }: { pondId: FishingPondId; guestNam
     setResult(null);
     setNotice(null);
     // Re-aim in case the guest walked around the pond between casts
-    const target = castTarget(pond, worldRuntime.playerX, worldRuntime.playerZ);
+    const target = castTarget(pond, worldRuntime.playerX, worldRuntime.playerZ, worldRuntime.playerYaw);
     fishingRuntime.targetX = target.x;
     fishingRuntime.targetZ = target.z;
     const next = castLine(prev, Math.random);
